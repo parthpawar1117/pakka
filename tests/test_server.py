@@ -29,3 +29,28 @@ def test_voice_without_key_says_so(monkeypatch):
 
 def test_page_is_served():
     assert "Pakka" in TestClient(app).get("/").text
+
+
+def test_speech_is_bought_once_per_sentence(monkeypatch, tmp_path):
+    import asyncio
+    import httpx
+    from pakka import gnani
+    monkeypatch.setenv("GNANI_API_KEY", "test")
+    monkeypatch.setattr(gnani, "TTS_CACHE", tmp_path)
+    hits = []
+    api = httpx.MockTransport(lambda r: hits.append(r) or httpx.Response(200, content=b"RIFFwav"))
+
+    async def twice():
+        async with httpx.AsyncClient(transport=api) as c:
+            return [await gnani.speak("Sahi hai?", c) for _ in range(2)]
+
+    assert asyncio.run(twice()) == [b"RIFFwav"] * 2 and len(hits) == 1
+    assert hits[0].headers["X-API-Key-ID"] == "test"
+
+
+def test_reconnect_resumes_the_claim(monkeypatch):
+    monkeypatch.delenv("GNANI_API_KEY", raising=False)
+    with TestClient(app).websocket_connect("/ws?resume=1") as ws:
+        ws.send_json({"type": "resume", "claim": {"fields": {"injury": False, "time": "09:40"}}})
+        r = ws.receive_json()
+        assert r["fields"]["time"] == "09:40" and "policy" in r["text"].lower()

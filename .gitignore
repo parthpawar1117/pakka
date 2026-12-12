@@ -6,3 +6,4 @@ __pycache__/
 data/*.db
 eval/audio/
 data/claims.jsonl
+data/tts/

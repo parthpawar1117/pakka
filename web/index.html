@@ -63,14 +63,15 @@ details li{font-family:ui-monospace,monospace;font-size:13px}
 <div id="log" aria-live="polite"></div>
 <button id="talk" aria-label="Hold to talk">Hold to talk</button>
 <form id="typed"><input id="say" placeholder="Or type what the caller says" autocomplete="off"><button>Send</button></form>
+<button id="fresh" type="button" style="margin-top:10px;min-height:44px;border:0;background:none;color:var(--mut);text-decoration:underline">Start a new claim</button>
 <details><summary>Synthetic demo policies (no real vehicles or people)</summary><ul id="cards"></ul></details>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const LABEL={injury:"Injury",policy:"Policy",vehicle:"Vehicle",time:"Time",location:"Place",damage:"Damage",third_party:"Other vehicle"};
+const LABEL={injury:"Injury",policy:"Policy",vehicle:"Vehicle",date:"Date",time:"Time",location:"Place",damage:"Damage",third_party:"Other vehicle"};
 const STORE="pakka.lastClaim";
-let ws,fields={},match=null,ctx,node,stream,talking=false,player=new Audio();
+let ws,fields={},match=null,state="",polOk=null,ctx,node,stream,talking=false,player=new Audio();
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtPlate=p=>p.replace(/^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{1,4})$/,"$1 $2 $3 $4");
@@ -89,7 +90,7 @@ function render(prev){
     let badge="";
     if(k==="vehicle"&&match==="match") badge='<span class="badge ok">✓ matches policy</span>';
     if(k==="vehicle"&&match==="mismatch") badge='<span class="badge bad">check</span>';
-    if(k==="policy"&&fields.policy) badge='<span class="badge ok">✓ check digit</span>';
+    if(k==="policy"&&fields.policy) badge=polOk==="unverified"?'<span class="badge bad">unverified</span>':'<span class="badge ok">✓ check digit</span>';
     return `<dt>${LABEL[k]}</dt><dd class="${v?"":"empty"}${changed?" flash":""}">${v?esc(v):"waiting"}${badge}</dd>`;
   }).join("");
 }
@@ -97,18 +98,19 @@ function say(who,text){const p=document.createElement("p");p.className=who;p.tex
 function status(t,err){$("status").textContent=t;$("status").className=err?"err":""}
 
 function connect(){
-  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");
-  ws.onopen=()=>status("Ready. Hold the red button and speak.");
+  const open=state!=="filed"&&Object.values(fields).some(v=>v!==null);
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws"+(open?"?resume=1":""));
+  ws.onopen=()=>{if(open)ws.send(JSON.stringify({type:"resume",claim:{fields}}));status("Ready. Hold the red button and speak.")};
   ws.onclose=()=>{status("Offline. The claim so far is saved on this phone. Reconnecting…",true);setTimeout(connect,2000)};
   ws.onmessage=e=>{
     const m=JSON.parse(e.data);
     if(m.type==="transcript") say("c",m.text);
     if(m.type==="error"){status(m.text,true);}
     if(m.type==="reply"){
-      const prev=fields;fields=m.fields;match=m.match;render(prev);say("a",m.text);
+      const prev=fields;fields=m.fields;match=m.match;state=m.state;polOk=m.policy_status;render(prev);say("a",m.text);
       $("alert").classList.toggle("on",m.state==="paused_injury");
       if(m.state==="filed") status("Claim filed.");
-      try{localStorage.setItem(STORE,JSON.stringify({fields,match,at:Date.now()}))}catch{}
+      try{localStorage.setItem(STORE,JSON.stringify({fields,match,state,at:Date.now()}))}catch{}
       if(m.audio){player.src="data:audio/wav;base64,"+m.audio;player.play().catch(()=>{})}
     }
   };
@@ -145,7 +147,8 @@ $("talk").addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.r
 $("talk").addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")up(e)});
 $("typed").addEventListener("submit",e=>{e.preventDefault();const t=$("say").value.trim();if(t&&ws.readyState===1){ws.send(JSON.stringify({type:"text",text:t}));$("say").value=""}});
 
-try{const s=JSON.parse(localStorage.getItem(STORE)||"null");if(s){fields=s.fields;match=s.match}}catch{}
+$("fresh").onclick=()=>{try{localStorage.removeItem(STORE)}catch{}location.reload()};
+try{const s=JSON.parse(localStorage.getItem(STORE)||"null");if(s&&s.state!=="filed"&&Date.now()-s.at<36e5){fields=s.fields;match=s.match;state=s.state}}catch{}
 render();
 fetch("/api/policies").then(r=>r.json()).then(list=>{
   $("cards").innerHTML=list.map(p=>`<li>${esc(p.policy.replace(/^PK(\d{4})(\d{4})(\d)$/,"PK $1 $2 $3"))} · ${esc(fmtPlate(p.vehicle))} · ${esc(p.type)}</li>`).join("");

@@ -7,8 +7,10 @@ browser never sees it. Endpoints and parameters follow docs.gnani.ai
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
+from pathlib import Path
 
 import httpx
 
@@ -24,6 +26,10 @@ KEYTERMS = [
 ]
 TOPIC = ("Motor insurance claim after a road accident: policy number, vehicle "
          "registration, time, place, damaged parts, other vehicle, injury.")
+
+
+# Most replies are fixed prompts, so each sentence is bought from Timbre once.
+TTS_CACHE = Path(__file__).resolve().parent.parent / "data" / "tts"
 
 
 def key() -> str | None:
@@ -101,15 +107,21 @@ def tts_body(text: str, voice: str = "Shivani", language: str = "hi-en") -> dict
 
 
 async def speak(text: str, client: httpx.AsyncClient | None = None) -> bytes | None:
-    """Timbre REST: whole WAV for one reply. None when no key is set."""
+    """Timbre REST: whole WAV for one reply, cached on disk. None when no key is set."""
     if not key():
         return None
+    body = tts_body(text)
+    hit = TTS_CACHE / (hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:24] + ".wav")
+    if hit.exists():
+        return hit.read_bytes()
     own = client is None
     client = client or httpx.AsyncClient(timeout=20)
     try:
-        r = await client.post(f"{BASE}/api/v1/tts/inference", json=tts_body(text),
+        r = await client.post(f"{BASE}/api/v1/tts/inference", json=body,
                               headers={"X-API-Key-ID": key()})
         r.raise_for_status()
+        TTS_CACHE.mkdir(parents=True, exist_ok=True)
+        hit.write_bytes(r.content)
         return r.content
     finally:
         if own:
