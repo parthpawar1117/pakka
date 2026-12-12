@@ -4,6 +4,8 @@
 
 After an accident you hold one button and talk. Pakka fills in the motor claim, and a policy or vehicle number is filed only after it passes three independent checks. HackOdisha 6.0, Gnani PS2.
 
+**Try it:** https://pakka-6yki.onrender.com (caller) and https://pakka-6yki.onrender.com/company/ (insurer's desk, needs the access code). It sleeps when idle, so the first visit can take a minute.
+
 ## Innovation: speech recognition can be wrong, the claim cannot
 
 Most voice forms go speech → LLM → form, so one misheard letter becomes a wrong claim. In Pakka the language model is never allowed to write an ID:
