@@ -21,7 +21,7 @@ Most voice forms go speech → LLM → form, so one misheard letter becomes a wr
 ## Technical execution
 
 ```
-hold to talk → 16 kHz PCM → server → Prisma v3.0 (realtime)
+hold to talk → 16 kHz PCM → server → Prisma (realtime) twice: digits + words
   → injury gate → ID parser → check digit → cross-match → Timbre v3.0 read-back
                 → Evon v3.5: place, damage, other vehicle only
 ```
@@ -34,7 +34,17 @@ hold to talk → 16 kHz PCM → server → Prisma v3.0 (realtime)
 | Injury gate and no-promise filter | `pakka/safety.py` |
 | Conversation and corrections | `pakka/claim.py` |
 
-**Results so far.** Text level, 30 development calls, perfect transcripts: plates 22/22, policies 11/11, injury 30/30. This tests the logic, not the hearing. The audio test (`eval/run_audio.py`: Timbre voices, traffic noise at 10, 5 and 0 dB, Prisma) has **not been run yet**. The 40 calls were frozen in git before tuning, and 10 are held out.
+**Results, live Gnani API, 30 development calls with synthetic traffic noise** (`eval/run_audio.py`, re-score free with `eval/show.py`):
+
+| Noise (SNR) | Plates wrong, digit transcript alone | Plates wrong and not questioned at once, Pakka | Policy numbers right | Injuries missed |
+|---|---|---|---|---|
+| 10 dB | 5 of 22 | **0 of 22** | 11/11 | 0 |
+| 5 dB | 4 of 22 | **0 of 22** | 10/11, 1 not heard | 0 |
+| 0 dB, noise as loud as the voice | 6 of 22 | **1 of 22** | 10/11, 1 not heard | 0 |
+
+**How:** every turn is heard twice, once as digits and once word for word. Prisma wrote "double teen ek shunya" (3310) as 2210 in digits, a legal but wrong plate; the words had it right. If the two differ and the policy does not settle it, Pakka reads the plate back at once. Every claim is also read back before filing.
+
+The price is more questions: both hearings agreed on 12, 9 and 5 of the 22 plates as noise rose. The caller voices are Timbre's, so real callers will be harder. We tuned on these 30 calls; 10 more are held out and **not run yet**.
 
 ## Feasibility
 
@@ -55,7 +65,7 @@ Without a key the typed box still runs the full conversation.
 
 ## Limits
 
-- Replies are in Hinglish only, whichever language the caller uses. Hindi is understood in Roman or Devanagari script; plate letters in other scripts are not read yet.
+- Replies are in Hinglish only, whichever language the caller uses. Hindi is understood in Roman or Devanagari script; plate letters are also read in Kannada, Telugu, Bengali and other scripts, but not Tamil, where P and B share a letter.
 - Filed claims (`/api/claims`) need `SURVEYOR_TOKEN`, sent as `X-Surveyor-Token`. With no token set, nobody can read them.
 - Injury words outside Hindi and English have not been checked by native speakers.
 - Our check digit works because we designed the synthetic policy format. A real insurer's format may have none; the cross-match and read-back still apply.

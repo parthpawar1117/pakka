@@ -8,13 +8,13 @@ State as of Sat 12 Dec 2026, evening IST. Read [README.md](README.md) first for 
 
 | Part | State |
 |---|---|
-| Claim conversation, ID checks, corrections, injury gate | Works in typed mode. 134 tests pass, Hindi in Devanagari included |
+| Claim conversation, ID checks, corrections, injury gate | Works in typed mode. 159 tests pass, Hindi in Devanagari included |
 | Phone page | Checked in headless Edge at 360 px: correction, reload and resume, 1,024-byte audio frames |
-| Prisma, Evon, Timbre (`pakka/gnani.py`) | Written from the docs. **Never run against the live API** |
-| Noise test (`eval/run_audio.py`) | Written, **not run** |
+| Prisma, Evon, Timbre (`pakka/gnani.py`) | All three work live. Prisma takes one language per session, and its `model` header is accepted but not checked |
+| Noise test | Run at 10, 5 and 0 dB on the 30 dev calls. Numbers in README |
 | Hosting, Prune digest, video, Devfolio form | Not started |
 
-The only eval result is text level (30 dev calls, perfect transcripts, all correct). It says nothing about hearing. Do not quote it as voice accuracy.
+The audio results use synthetic voices and the dev calls we tuned on. Say so when quoting them.
 
 ## Do next, in order
 
