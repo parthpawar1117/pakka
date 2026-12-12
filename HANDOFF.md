@@ -8,7 +8,8 @@ State as of Sat 12 Dec 2026, evening IST. Read [README.md](README.md) first for 
 
 | Part | State |
 |---|---|
-| Claim conversation, ID checks, corrections, injury gate | Works in typed mode. 159 tests pass, Hindi in Devanagari included |
+| Claim conversation, ID checks, corrections, injury gate | Works in typed mode. 168 tests pass, Hindi in Devanagari included |
+| Speed | Reply text about 0.5 s after release, stored speech 0.1 s later (was 6.4 s). Prisma sessions stay open; Evon runs after the reply |
 | Phone page | Checked in headless Edge at 360 px: correction, reload and resume, 1,024-byte audio frames |
 | Prisma, Evon, Timbre (`pakka/gnani.py`) | All three work live. Prisma takes one language per session, and its `model` header is accepted but not checked |
 | Noise test | Run at 10, 5 and 0 dB on the 30 dev calls. Numbers in README |
