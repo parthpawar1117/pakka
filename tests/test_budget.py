@@ -41,3 +41,10 @@ def test_one_turn_sends_at_most_thirty_seconds():
             await s.send(b"\0" * 1024)
     asyncio.run(talk())
     assert sum(sent) <= 32000 * 30 and budget.spent() == pytest.approx(sum(sent) / 32000 / 3600 * 20, abs=.01)
+
+
+def test_the_template_key_counts_as_no_key(monkeypatch):
+    monkeypatch.setenv("GNANI_API_KEY", "your-gnani-key-here")
+    assert gnani.key() is None
+    monkeypatch.setenv("GNANI_API_KEY", " abc ")
+    assert gnani.key() == "abc"

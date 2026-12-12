@@ -42,7 +42,8 @@ async def caller_audio(client, call, i):
         body["audio_config"]["sample_rate"] = RATE
         r = await client.post(f"{gnani.BASE}/api/v1/tts/inference", json=body,
                               headers={"X-API-Key-ID": gnani.key()})
-        r.raise_for_status()
+        if r.is_error:
+            sys.exit(f"Timbre said {r.status_code}: {r.text[:300]}")
         AUDIO.mkdir(parents=True, exist_ok=True)
         f.write_bytes(r.content)
         await asyncio.sleep(1.1)        # 1 request per second

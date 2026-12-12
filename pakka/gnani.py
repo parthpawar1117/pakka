@@ -37,7 +37,8 @@ TTS_CACHE = Path(__file__).resolve().parent.parent / "data" / "tts"
 
 
 def key() -> str | None:
-    return os.getenv("GNANI_API_KEY") or None
+    k = (os.getenv("GNANI_API_KEY") or "").strip()
+    return k if k and not k.startswith("your-") else None      # the template's text is not a key
 
 
 def stt_headers(language: str = "hi-IN,en-IN") -> dict[str, str]:
