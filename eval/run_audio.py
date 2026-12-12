@@ -40,8 +40,15 @@ async def caller_audio(client, call, i):
     if not f.exists():
         body = gnani.tts_body(" ".join(call["turns"]), VOICES[i % len(VOICES)], "auto")
         body["audio_config"]["sample_rate"] = RATE
-        r = await client.post(f"{gnani.BASE}/api/v1/tts/inference", json=body,
-                              headers={"X-API-Key-ID": gnani.key()})
+        for wait in (2, 5, None):       # the line drops now and then
+            try:
+                r = await client.post(f"{gnani.BASE}/api/v1/tts/inference", json=body,
+                                      headers={"X-API-Key-ID": gnani.key()})
+                break
+            except httpx.TransportError:
+                if wait is None:
+                    raise
+                await asyncio.sleep(wait)
         if r.is_error:
             sys.exit(f"Timbre said {r.status_code}: {r.text[:300]}")
         AUDIO.mkdir(parents=True, exist_ok=True)

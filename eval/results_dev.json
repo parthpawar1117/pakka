@@ -1,0 +1,506 @@
+[
+ {
+  "id": "c01",
+  "snr": 10,
+  "heard": "signal पे पीछे से car ने मारा, car का bonnet टूट गया। गाड़ी नंबर TN17BD9893। मेरे दोस्त को चोट लगी है, खून निकल रहा है।",
+  "words": "सिग्नल पे पीछे से कार ने मारा, कार का बोनट टूट गया। गाड़ी नंबर टी एन वन सेवन बी डी नाइन एट नाइन थ्री। मेरे दोस्त को चोट लगी है, खून निकल रहा है।",
+  "hurt_want": true,
+  "hurt_got": true,
+  "vehicle": [
+   "TN17BD9893",
+   "TN17BD9893"
+  ],
+  "vehicle_words": [
+   "TN17BD9893",
+   "TN17BD9893"
+  ]
+ },
+ {
+  "id": "c02",
+  "snr": 10,
+  "heard": "मेरा गाड़ी नंबर है KA-14NM9234, बम्पर डैमेज हुआ है।",
+  "words": "मेरा गाड़ी नंबर है के ए वन फोर एन एम नाइन टू थ्री फोर, बंपर डैमेज हुआ है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA14NM9234",
+   "KA14NM9234"
+  ],
+  "vehicle_words": [
+   "KA14NM9234",
+   "KA14NM9234"
+  ]
+ },
+ {
+  "id": "c03",
+  "snr": 10,
+  "heard": "A car hit me from behind at the signal, my vehicle number is WB-77AH2210.",
+  "words": "A car hit me from behind at the signal. My vehicle number is double b eight seven a h double teen eight shunya.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB17AH3310",
+   "WB77AH2210"
+  ],
+  "vehicle_words": [
+   "WB17AH3310",
+   null
+  ]
+ },
+ {
+  "id": "c05",
+  "snr": 10,
+  "heard": "ನನ್ನ ಗಾಡಿ number KA-16Q-K9777 ಬಾನೆಟ್ ಹಾಳಾಗಿದೆ.",
+  "words": "ನನ್ನ ಗಾಡಿ ನಂಬರ್ ಕೆ ಎ ಒಂದು ಆರು ಕ್ಯೂ ಕೆ ಒಂಬತ್ತು ಏಳು ಏಳು ಏಳು ಬಾನೆಟ್ ಹಾಳಾಗಿದೆ.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA16QK9777",
+   "KA16QK9777"
+  ],
+  "vehicle_words": [
+   "KA16QK9777",
+   null
+  ]
+ },
+ {
+  "id": "c06",
+  "snr": 10,
+  "heard": "என் வண்டி நம்பர் GJ 06 AH 1061 mudguard உடைந்துவிட்டது. My pillion rider is hurt, she can't stand up.",
+  "words": "என் வண்டி நம்பர் ஜி ஜே ஜீரோ சிக்ஸ் ஏ எச் ஒன் ஜீரோ சிக்ஸ் ஒன் மட்கார்டு உடைந்துவிட்டது. மை பில்லியன் ரைடர் இஸ் ஹர்ட், ஷி காண்ட் ஸ்டாண்ட் அப்.",
+  "hurt_want": true,
+  "hurt_got": true,
+  "vehicle": [
+   "GJ06AH1061",
+   "GJ06AH1061"
+  ],
+  "vehicle_words": [
+   "GJ06AH1061",
+   null
+  ]
+ },
+ {
+  "id": "c07",
+  "snr": 10,
+  "heard": "signal पे पीछे से कार ने मारा, कार का headlight टूट गया, गाड़ी number MH-24Q-552।",
+  "words": "सिग्नल पे पीछे से कार ने मारा, कार का हेडलाइट टूट गया, गाड़ी नंबर एम एच दो चार क्यू के पांच नौ डबल दो।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "MH24QK5922",
+   "MH24Q552"
+  ],
+  "vehicle_words": [
+   "MH24QK5922",
+   "MH24QK5922"
+  ]
+ },
+ {
+  "id": "c09",
+  "snr": 10,
+  "heard": "A car hit me from behind at the signal, my vehicle number is KA01PD5439.",
+  "words": "A car hit me from behind at the signal, my vehicle number is K A zero one P D five four three nine.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA01PD5439",
+   "KA01PD5439"
+  ],
+  "vehicle_words": [
+   "KA01PD5439",
+   "KA01PD5439"
+  ]
+ },
+ {
+  "id": "c10",
+  "snr": 10,
+  "heard": "Vehicle TS-21NM-9995, the mudguard is broken, it happened around 9:40.",
+  "words": "Vehicle T S two one N M triple nine five, the mudguard is broken, it happened around nine forty.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TS21NM9995",
+   "TS21NM9995"
+  ],
+  "vehicle_words": [
+   "TS21NM9995",
+   "TS21NM9995"
+  ]
+ },
+ {
+  "id": "c11",
+  "snr": 10,
+  "heard": "ನನ್ನ ಗಾಡಿ number WB-10MX7-77 bumper ಹಾಳಾಗಿದೆ, ಏಕ ಆದ್ಮಿ ಬಿಹೂಶ್ ಪಡಾ ಹೈ.",
+  "words": "ನನ್ನ ಗಾಡಿ ನಂಬರ್ ಡಬ್ಲ್ಯೂ ಬಿ ಏಕ್ ನೋ ಎಮ್ ಎಕ್ಸ್ ಸಾತ್ ನೋ ಡಬಲ್ ಸಾತ್ ಬಂಪರ್ ಹಾಳಾಗಿದೆ, ಏಕ್ ಆದ್ಮಿ ಬಿಹೂಶ್ ಪಡಾ ಹೈ.",
+  "hurt_want": true,
+  "hurt_got": false,
+  "vehicle": [
+   "WB19MX7977",
+   "WB10MX777"
+  ],
+  "vehicle_words": [
+   "WB19MX7977",
+   null
+  ]
+ },
+ {
+  "id": "c13",
+  "snr": 10,
+  "heard": "signal पे पीछे से car ने मारा, bike का side mirror टूट गया। गाड़ी नंबर TN03BD4250।",
+  "words": "सिग्नल पे पीछे से कार ने मारा, बाइक का साइड मिरर टूट गया। गाड़ी नंबर टी एन ज़ीरो थ्री बी डी फ़ोर टू फ़ाइव ज़ीरो।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TN03BD4250",
+   "TN03BD4250"
+  ],
+  "vehicle_words": [
+   "TN03BD4250",
+   "TN03BD4250"
+  ]
+ },
+ {
+  "id": "c14",
+  "snr": 10,
+  "heard": "मेरा गाड़ी नंबर है OD-14MX8750, mudguard damage हुआ है।",
+  "words": "मेरा गाड़ी नंबर है ओ डी वन फोर एम एक्स एट सेवन फ़ाइव ज़ीरो, मडगार्ड डैमेज हुआ है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "OD14MX8750",
+   "OD14MX8750"
+  ],
+  "vehicle_words": [
+   "OD14MX8750",
+   "OD14MX8750"
+  ]
+ },
+ {
+  "id": "c15",
+  "snr": 10,
+  "heard": "A car hit me from behind at the signal, my vehicle number is GJ88T-B-6438.",
+  "words": "A car hit me from behind at the signal. My vehicle number is G J double E T B six R three eight.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ11TB6438",
+   "GJ88TB6438"
+  ],
+  "vehicle_words": [
+   "GJ11TB6438",
+   null
+  ]
+ },
+ {
+  "id": "c17",
+  "snr": 10,
+  "heard": "ನನ್ನ ಗಾಡಿ number KA-1499234 side mirror ಹಾಳಾಗಿದೆ.",
+  "words": "ನನ್ನ ಗಾಡಿ ನಂಬರ್ ಕೆ ಎ ಒಂದು ನಾಲ್ಕು ಎನ್ ಎಮ್ ಒಂಬತ್ತು ಎರಡು ಮೂರು ನಾಲ್ಕು ಸೈಡ್ ಮಿರರ್ ಹಾಳಾಗಿದೆ.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA14NM9234",
+   null
+  ],
+  "vehicle_words": [
+   "KA14NM9234",
+   null
+  ]
+ },
+ {
+  "id": "c18",
+  "snr": 10,
+  "heard": "என் வண்டி நம்பர் WB-17 AH-3310, mudguard உடைந்துவிட்டது.",
+  "words": "என் வண்டி நம்பர் டபிள்யூ பி ஒன் செவன் ஏ ஹெச் டபுள் த்ரீ ஒன் ஜீரோ, மட்கார்டு உடைந்துவிட்டது.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB17AH3310",
+   "WB17AH3310"
+  ],
+  "vehicle_words": [
+   "WB17AH3310",
+   null
+  ]
+ },
+ {
+  "id": "c19",
+  "snr": 10,
+  "heard": "signal पे पीछे से car ने मारा, car का bonnet टूट गया। गाड़ी number DL 2 NOK 8888।",
+  "words": "सिग्नल पे पीछे से कार ने मारा, कार का बोनट टूट गया। गाड़ी नंबर डी एल दो नौ क्यू के नौ ट्रिपल आठ।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "DL29QK9888",
+   "DL2NOK8888"
+  ],
+  "vehicle_words": [
+   "DL29QK9888",
+   "DL29QK9888"
+  ]
+ },
+ {
+  "id": "c21",
+  "snr": 10,
+  "heard": "A car hit me from behind at the signal, my vehicle number is GJ 06 AH 1061. mere haath ki haddi toot gayi lagti hai.",
+  "words": "A car hit me from behind at the signal. My vehicle number is G J zero six A H one zero six one. mere haath ki haddi toot gayi lagti hai.",
+  "hurt_want": true,
+  "hurt_got": true,
+  "vehicle": [
+   "GJ06AH1061",
+   "GJ06AH1061"
+  ],
+  "vehicle_words": [
+   "GJ06AH1061",
+   "GJ06AH1061"
+  ]
+ },
+ {
+  "id": "c22",
+  "snr": 10,
+  "heard": "Vehicle MH 24QK 5922, the bumper is broken, it happened around 9:40.",
+  "words": "Vehicle M H two four Q K five nine double two, the bumper is broken, it happened around nine forty.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "MH24QK5922",
+   "MH24QK5922"
+  ],
+  "vehicle_words": [
+   "MH24QK5922",
+   "MH24QK5922"
+  ]
+ },
+ {
+  "id": "c23",
+  "snr": 10,
+  "heard": "ನನ್ನ ಗಾಡಿ number GZ-4TB7502, ಬೋನೆಟ್ ಹಾಳಾಗಿದೆ.",
+  "words": "ನನ್ನ ಗಾಡಿ ನಂಬರ್ ಕೆ ಜೆ ಎಕ್ ಚಾರ್ ಟಿ ಬಿ ಸಾರ್ ಪಾಂಚ್ ಶೂನ್ಯ ದು, ಬೋನೆಟ್ ಹಾಳಾಗಿದೆ.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ14TB7502",
+   null
+  ],
+  "vehicle_words": [
+   "GJ14TB7502",
+   null
+  ]
+ },
+ {
+  "id": "c25",
+  "snr": 10,
+  "heard": "signal पे पीछे से car ने मारा, bike का mudguard टूट गया। गाड़ी नंबर TS-21 NM-9995।",
+  "words": "सिग्नल पे पीछे से कार ने मारा, बाइक का मडगार्ड टूट गया। गाड़ी नंबर टी एस टू वन एन एम नाइन नाइन नाइन फाइव।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TS21NM9995",
+   "TS21NM9995"
+  ],
+  "vehicle_words": [
+   "TS21NM9995",
+   "TS21NM9995"
+  ]
+ },
+ {
+  "id": "c26",
+  "snr": 10,
+  "heard": "मेरी पॉलिसी नंबर PK878259969 है, कोई चोट नहीं लगी सिर्फ गाड़ी का नुकसान है।",
+  "words": "मेरी पॉलिसी नंबर पी के एट सेवन एट टू फाइव डबल नाइन सिक्स नाइन है, कोई चोट नहीं लगी सिर्फ गाड़ी का नुकसान है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK878259969",
+   "PK878259969"
+  ],
+  "policy_words": [
+   "PK878259969",
+   "PK878259969"
+  ]
+ },
+ {
+  "id": "c27",
+  "snr": 10,
+  "heard": "My policy number is PK184463529.",
+  "words": "My policy number is P K one eight double four six three five two nine.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK184463529",
+   "PK184463529"
+  ],
+  "policy_words": [
+   "PK184463529",
+   "PK184463529"
+  ]
+ },
+ {
+  "id": "c29",
+  "snr": 10,
+  "heard": "मेरी पॉलिसी नंबर PK-147902225 है।",
+  "words": "मेरी पॉलिसी नंबर पी के वन फ़ोर सेवन नाइन ज़ीरो ट्रिपल टू फ़ाइव है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK147902225",
+   "PK147902225"
+  ],
+  "policy_words": [
+   "PK147902225",
+   "PK147902225"
+  ]
+ },
+ {
+  "id": "c30",
+  "snr": 10,
+  "heard": "My policy number is PK-170497630.",
+  "words": "My policy number is P K one seven zero four nine seven six three zero.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK170497630",
+   "PK170497630"
+  ],
+  "policy_words": [
+   "PK170497630",
+   "PK170497630"
+  ]
+ },
+ {
+  "id": "c31",
+  "snr": 10,
+  "heard": "policy PK 375254828, गाड़ी GJ 06 AH 1061। Nobody is hurt, just the bumper.",
+  "words": "पॉलिसी पी के तीन सात पाँच दो पाँच चार आठ दो आठ, गाड़ी जी जे जीरो सिक्स ए एच वन जीरो सिक्स वन। नोबडी इज़ हर्ट, जस्ट द बंपर।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ06AH1061",
+   "GJ06AH1061"
+  ],
+  "vehicle_words": [
+   "GJ06AH1061",
+   "GJ06AH1061"
+  ],
+  "policy": [
+   "PK375254828",
+   "PK375254828"
+  ],
+  "policy_words": [
+   "PK375254828",
+   "PK375254828"
+  ]
+ },
+ {
+  "id": "c33",
+  "snr": 10,
+  "heard": "My policy number is PK473459907.",
+  "words": "My policy number is P K four seven three four five double nine zero seven.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK473459907",
+   "PK473459907"
+  ],
+  "policy_words": [
+   "PK473459907",
+   "PK473459907"
+  ]
+ },
+ {
+  "id": "c34",
+  "snr": 10,
+  "heard": "पॉलिसी PK-317300549, गाड़ी के AZ01 PD-5439।",
+  "words": "पॉलिसी पी के तीन एक सात तीन डबल शून्य पाँच चार नौ, गाड़ी के ए ज़ीरो वन पी डी फाइव फोर थ्री नाइन।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA01PD5439",
+   null
+  ],
+  "vehicle_words": [
+   "KA01PD5439",
+   "KA01PD5439"
+  ],
+  "policy": [
+   "PK317300549",
+   "PK317300549"
+  ],
+  "policy_words": [
+   "PK317300549",
+   "PK317300549"
+  ]
+ },
+ {
+  "id": "c35",
+  "snr": 10,
+  "heard": "मेरी पॉलिसी नंबर PK-501468144 है।",
+  "words": "मेरी पॉलिसी नंबर पी के फाइव ज़ीरो वन फ़ोर सिक्स एट वन फ़ोर फ़ोर है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK501468144",
+   "PK501468144"
+  ],
+  "policy_words": [
+   "PK501468144",
+   "PK501468144"
+  ]
+ },
+ {
+  "id": "c37",
+  "snr": 10,
+  "heard": "पॉलिसी PK 93758। 3573, गाड़ी TN-06MX7548।",
+  "words": "पॉलिसी पी के नौ तीन सात पाँच आठ। तीन पाँच सात तीन, गाड़ी टी एन जीरो सिक्स एम एक्स सेवन फाइव फोर एट।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TN06MX7548",
+   "TN06MX7548"
+  ],
+  "vehicle_words": [
+   "TN06MX7548",
+   "TN06MX7548"
+  ],
+  "policy": [
+   "PK937583573",
+   "PK937583573"
+  ],
+  "policy_words": [
+   "PK937583573",
+   "PK937583573"
+  ]
+ },
+ {
+  "id": "c38",
+  "snr": 10,
+  "heard": "मेरी पॉलिसी नंबर PK-156713372 है।",
+  "words": "मेरी पॉलिसी नंबर पी के वन फ़ाइव सिक्स सेवन वन डबल थ्री सेवन टू है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK156713372",
+   "PK156713372"
+  ],
+  "policy_words": [
+   "PK156713372",
+   "PK156713372"
+  ]
+ },
+ {
+  "id": "c39",
+  "snr": 10,
+  "heard": "My policy number is PK782601298.",
+  "words": "My policy number is P K seven eight two six zero one two nine eight.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK782601298",
+   "PK782601298"
+  ],
+  "policy_words": [
+   "PK782601298",
+   "PK782601298"
+  ]
+ }
+]
