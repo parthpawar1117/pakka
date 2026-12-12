@@ -15,6 +15,8 @@ from pathlib import Path
 
 import httpx
 
+from pakka import budget
+
 BASE = os.getenv("GNANI_BASE_URL", "https://api.vachana.ai")
 WS_BASE = BASE.replace("https://", "wss://")
 
@@ -30,6 +32,7 @@ TOPIC = ("Motor insurance claim after a road accident: policy number, vehicle "
 
 
 # Most replies are fixed prompts, so each sentence is bought from Timbre once.
+MAX_TURN_BYTES = 32000 * 30         # 30 seconds of speech per button press
 TTS_CACHE = Path(__file__).resolve().parent.parent / "data" / "tts"
 
 
@@ -57,6 +60,7 @@ class SttSession:
         self.language = language
         self.ws = None
         self.texts: list[str] = []
+        self.sent = 0
         self._reader: asyncio.Task | None = None
         self._last = asyncio.Event()
 
@@ -80,7 +84,12 @@ class SttSession:
                 self._last.set()
 
     async def send(self, frame: bytes) -> None:
+        if self.sent + len(frame) > MAX_TURN_BYTES:
+            return                          # a stuck button must not keep spending
+        self.sent += len(frame)
         await self.ws.send(frame)
+        if self.sent % 32768 == 0:          # about once a second
+            budget.add_audio(32768)
 
     async def finish(self, quiet: float = 0.6, timeout: float = 8.0) -> str:
         """Commit the utterance and gather transcripts until the line goes quiet."""
@@ -115,6 +124,8 @@ async def speak(text: str, client: httpx.AsyncClient | None = None) -> bytes | N
     hit = TTS_CACHE / (hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:24] + ".wav")
     if hit.exists():
         return hit.read_bytes()
+    if not budget.ok():
+        return None
     own = client is None
     client = client or httpx.AsyncClient(timeout=20)
     try:
@@ -123,6 +134,7 @@ async def speak(text: str, client: httpx.AsyncClient | None = None) -> bytes | N
         r.raise_for_status()
         TTS_CACHE.mkdir(parents=True, exist_ok=True)
         hit.write_bytes(r.content)
+        budget.add_speech(len(body["text"]))
         return r.content
     finally:
         if own:

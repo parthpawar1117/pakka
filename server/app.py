@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse
 
 load_dotenv()
 
-from pakka import gnani  # noqa: E402
+from pakka import budget, gnani  # noqa: E402
 from pakka.claim import Claim  # noqa: E402
 from pakka.policy import PolicyBook  # noqa: E402
 
@@ -107,6 +107,9 @@ async def talk(ws: WebSocket):
             elif kind == "start":
                 if not gnani.key():
                     await ws.send_json({"type": "error", "text": "Voice needs GNANI_API_KEY in .env on the server. Typed turns still work."})
+                    continue
+                if not budget.ok():
+                    await ws.send_json({"type": "error", "text": "Voice has reached today's limit. Typed turns still work."})
                     continue
                 stt = gnani.SttSession(data.get("language") or "hi-IN,en-IN")
                 try:
