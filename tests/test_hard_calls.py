@@ -90,3 +90,8 @@ def test_snapshot_survives_a_dropped_connection():
 def test_model_is_only_called_when_it_can_help():
     assert not needs_model("KA 05 MK 4321", None) and not needs_model("haan", None)
     assert needs_model("ಗಾಯ ಆಗಿದೆ", "injury") and needs_model("metro ke paas wale mod par hua", None)
+
+
+def test_date_is_read_back_in_words():
+    assert "aaj 09:40" in call(*DONE)[1]
+    assert "kal 09:40" in call(*DONE, "kal hua tha")[1]

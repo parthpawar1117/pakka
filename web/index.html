@@ -109,7 +109,7 @@ function connect(){
     if(m.type==="reply"){
       const prev=fields;fields=m.fields;match=m.match;state=m.state;polOk=m.policy_status;render(prev);say("a",m.text);
       $("alert").classList.toggle("on",m.state==="paused_injury");
-      if(m.state==="filed") status("Claim filed.");
+      status(m.state==="filed"?"Claim filed.":"Ready. Hold the red button and speak.");
       try{localStorage.setItem(STORE,JSON.stringify({fields,match,state,at:Date.now()}))}catch{}
       if(m.audio){player.src="data:audio/wav;base64,"+m.audio;player.play().catch(()=>{})}
     }

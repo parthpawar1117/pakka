@@ -155,6 +155,10 @@ class Claim:
                 v = None
             self.fields[k] = v
         f = self.fields
+        try:
+            date.fromisoformat(f["date"] or "")
+        except (TypeError, ValueError):
+            f["date"] = None
         f["injury"] = f["injury"] if isinstance(f["injury"], bool) else None
         f["damage"] = f["damage"] if isinstance(f["damage"], list) else None
         if not (isinstance(f["vehicle"], str) and matches_format(f["vehicle"])):
@@ -254,16 +258,24 @@ class Claim:
         for name in FIELDS:
             if self.fields[name] is None:
                 self.asked = "time" if name == "date" else name
+                if name == "date" and self.fields["time"]:
+                    self.fields["date"] = self.today().isoformat()
+                    continue
                 return ASK[self.asked]
         self.asked = None
         self.state = "final_readback"
         return self._readback()
 
+    def _when(self) -> str:
+        day = date.fromisoformat(self.fields["date"])
+        ago = (self.today() - day).days
+        return f"{ {0: 'aaj', 1: 'kal'}.get(ago) or f'{day.day} {day:%B} ko' } {self.fields['time']}"
+
     def _readback(self) -> str:
         f = self.fields
         third = "koi nahi" if f["third_party"] == "none" else f["third_party"]
         return (f"Main claim padhkar sunata hoon. Policy: {say_policy(f['policy'])}. "
-                f"Gaadi: {say_plate(f['vehicle'])}. Samay: {f['date']} ko {f['time']}. Jagah: {f['location']}. "
+                f"Gaadi: {say_plate(f['vehicle'])}. Samay: {self._when()}. Jagah: {f['location']}. "
                 f"Nuksaan: {', '.join(f['damage'])}. Doosri gaadi: {third}. "
                 f"Chot: {'haan' if f['injury'] else 'nahi'}. Kya sab sahi hai?")
 
@@ -320,7 +332,7 @@ class Claim:
         t, d = parse_time(text) or f["time"], parse_date(text, self.today()) or f["date"]
         if (t, d) != (f["time"], f["date"]):
             f["time"], f["date"] = t, d
-            return self._after_fix(f"Samay ab: {d} ko {t}.")
+            return self._after_fix(f"Samay ab: {self._when()}.")
         if m := _PLACE_SAID.search(body):
             f["location"] = m.group(1).strip()[:120]
             return self._after_fix(f"Jagah ab: {f['location']}.")
