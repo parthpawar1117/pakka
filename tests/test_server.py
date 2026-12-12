@@ -54,3 +54,12 @@ def test_reconnect_resumes_the_claim(monkeypatch):
         ws.send_json({"type": "resume", "claim": {"fields": {"injury": False, "time": "09:40"}}})
         r = ws.receive_json()
         assert r["fields"]["time"] == "09:40" and "policy" in r["text"].lower()
+
+
+def test_filed_claims_need_the_surveyor_token(monkeypatch):
+    c = TestClient(app)
+    monkeypatch.delenv("SURVEYOR_TOKEN", raising=False)
+    assert c.get("/api/claims").status_code == 403            # no token set: nobody reads them
+    monkeypatch.setenv("SURVEYOR_TOKEN", "t0ken")
+    assert c.get("/api/claims", headers={"X-Surveyor-Token": "wrong"}).status_code == 403
+    assert c.get("/api/claims", headers={"X-Surveyor-Token": "t0ken"}).status_code == 200
