@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claims desk · Suraksha Motor (Demo)</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f4,#10171b);--panel:light-dark(#fff,#182228);--ink:light-dark(#12222b,#e6edf0);--mut:light-dark(#546670,#9db0b9);--rule:light-dark(#d3dde2,#2b3a42);--brand:light-dark(#0b5568,#6cc5da);--sel:light-dark(#e0eff3,#21343d);--ok:light-dark(#18794e,#4cc38a);--warn:light-dark(#8a5300,#f0b45a);--red:light-dark(#c01f18,#ff8a82)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,tr:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--rule)}
+header h1{font-size:19px;margin:0}
+header .demo{font-size:13px;color:var(--mut)}
+header input{margin-left:auto;width:min(280px,100%);min-height:40px;padding:6px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--bg)}
+#gate{max-width:380px;margin:14vh auto;padding:0 20px}
+#gate form{display:flex;gap:8px;margin-top:14px}
+#gate input{flex:1;min-height:44px;padding:6px 12px;border:1px solid var(--mut);border-radius:6px;background:var(--panel)}
+.btn{min-height:40px;padding:6px 14px;border:1px solid var(--brand);border-radius:6px;background:transparent;color:var(--brand);font-weight:600;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--brand);color:var(--panel)}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:20px 24px;max-width:1440px;margin:0 auto;align-items:start}
+section{background:var(--panel);border:1px solid var(--rule);border-radius:8px}
+.list{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule)}
+td{padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr[aria-selected=true]{background:var(--sel)}
+tbody tr:last-child td{border-bottom:0}
+tr.fresh td{animation:in 2.4s ease-out}
+@keyframes in{0%{background:light-dark(#ffe9a8,#5b4a12)}}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{display:block;font-size:13px;color:var(--mut)}
+.flag{font-weight:700;font-size:13px}.flag.red{color:var(--red)}.flag.warn{color:var(--warn)}.flag.ok{color:var(--ok)}
+#one{padding:18px 20px;position:sticky;top:20px}
+#one h2{font-size:20px;margin:0 0 2px}
+#one h3{font-size:14px;margin:20px 0 6px}
+.hurt{margin:12px 0 0;padding:10px 12px;border-radius:6px;background:light-dark(#fde7e5,#4a1c19);color:var(--red);font-weight:700}
+dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:5px 12px;margin:0}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+ul{list-style:none;margin:0;padding:0}
+.checks li{display:flex;gap:8px;padding:3px 0}
+.checks b{flex:none;width:1.2em}
+.talk{max-height:280px;overflow:auto;border-top:1px solid var(--rule)}
+.talk li{padding:7px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.talk span{display:block;font-size:13px;color:var(--mut)}
+.empty{padding:36px 20px;color:var(--mut)}
+#err{color:var(--red);min-height:1.5em;margin:8px 0 0}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:14px}#one{position:static}header{padding:12px 14px}.hide{display:none}}
+@media(prefers-reduced-motion:reduce){tr.fresh td{animation:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Suraksha Motor (Demo)</h1>
+<span class="demo">Claims desk. A made-up insurer; all people and policies are synthetic.</span>
+<input id="find" type="search" placeholder="Search name, number or place" aria-label="Search claims" hidden>
+</header>
+<div id="gate">
+<h2>Staff access</h2>
+<p>Enter the access code to see claims.</p>
+<form><input id="code" autocomplete="off" aria-label="Access code"><button class="btn">Open</button></form>
+<p id="err" role="alert"></p>
+</div>
+<main hidden>
+<section class="list">
+<table><thead><tr><th>Received</th><th>Customer</th><th>Vehicle</th><th class="hide">Place</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="none" class="empty" hidden></p>
+</section>
+<section id="one" aria-live="polite"><p class="empty">Select a claim to see what happened.</p></section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id), KEY="company.code";
+let code="",claims=[],seen=null,open=null,drawn="";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plate=p=>(p||"").replace(/^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{1,4})$/,"$1 $2 $3 $4");
+const policy=p=>(p||"").replace(/^PK(\d{4})(\d{4})(\d)$/,"PK $1 $2 $3");
+const when=s=>new Date(s).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+async function api(path,opt={}){
+  const r=await fetch("/company/api/claims"+path,{...opt,headers:{"X-Access-Code":code,"Content-Type":"application/json"}});
+  if(!r.ok) throw Object.assign(new Error(r.status),{status:r.status});
+  return r.json();
+}
+function flag(c){
+  if(c.fields.injury) return '<span class="flag red">Someone hurt</span>';
+  if(c.checks.policy==="unverified") return '<span class="flag warn">Policy not verified</span>';
+  if(c.checks.match==="mismatch") return '<span class="flag warn">Numbers do not match</span>';
+  return "";
+}
+function rows(){
+  const q=$("find").value.trim().toLowerCase().replace(/\s+/g,"");
+  const list=claims.filter(c=>!q||[c.ref,c.holder,c.fields.vehicle,c.fields.policy,c.fields.location].join("|").toLowerCase().replace(/\s+/g,"").includes(q));
+  const html=list.map(c=>`<tr tabindex="0" data-ref="${esc(c.ref)}" aria-selected="${c.ref===open}" class="${seen&&!seen.has(c.ref)?"fresh":""}">
+<td class="num">${esc(when(c.received_at))}<span class="sub">${c.sample?"Sample claim":esc(c.ref)}</span></td>
+<td>${esc(c.holder||"Not in register")}${flag(c)?"<br>"+flag(c):""}</td>
+<td class="num">${esc(plate(c.fields.vehicle))}<span class="sub">${esc(policy(c.fields.policy))}</span></td>
+<td class="hide">${esc(c.fields.location)}</td><td>${esc(c.status)}</td></tr>`).join("");
+  if(html!==drawn){$("rows").innerHTML=drawn=html}
+  $("none").hidden=list.length>0;$("none").textContent=q?"No claim matches that search.":"No claims yet. File one in Pakka and it will appear here.";
+}
+async function load(){
+  const got=await api("");
+  const before=seen;claims=got;seen=before||new Set(got.map(c=>c.ref));
+  const fresh=before?got.filter(c=>!before.has(c.ref)):[];
+  rows();
+  if(fresh.length){got.forEach(c=>seen.add(c.ref));show(fresh[0].ref)}   // a new claim opens by itself
+}
+const CHECK={
+  policy:v=>v==="verified"?["ok","Policy number passes its check digit"]:["warn","Policy number not verified. Confirm it with the customer"],
+  match:v=>v==="match"?["ok","Vehicle is the one insured on this policy"]:v==="mismatch"?["warn","Vehicle is not the one on this policy"]:["warn","Policy is not in our register"],
+  hearing:v=>v==="typed"?["ok","Vehicle number was typed by the caller"]:v==="both hearings agreed"?["ok","Vehicle number heard the same way twice"]:["ok","Vehicle number: "+v]
+};
+async function show(ref){
+  open=ref;drawn="";rows();
+  let c;try{c=await api("/"+encodeURIComponent(ref))}catch{$("one").innerHTML='<p class="empty">This claim could not be opened. Try again.</p>';return}
+  if(open!==ref) return;
+  const f=c.fields,k=c.customer;
+  const row=(a,b)=>`<dt>${a}</dt><dd>${esc(b||"Not given")}</dd>`;
+  $("one").innerHTML=`<h2>${esc(k?k.holder:"Customer not in register")}</h2>
+<div class="sub">${esc(c.ref)}${c.sample?" · sample claim":""} · filed ${esc(when(c.filed_at))}</div>
+${f.injury?'<p class="hurt">Someone was hurt. The caller was told to call 112 first.</p>':""}
+<div class="steps" role="group" aria-label="Status">${c.steps.map(s=>`<button class="btn" data-step="${esc(s)}" aria-pressed="${s===c.status}">${esc(s)}</button>`).join("")}</div>
+<h3>What happened</h3><dl>
+${row("When",[f.date,f.time].filter(Boolean).join(", "))}${row("Where",f.location)}${row("Damage",(f.damage||[]).join(", "))}${row("Other vehicle",f.third_party==="none"?"None":f.third_party)}</dl>
+<h3>Policy and vehicle</h3><dl>${row("Policy",policy(f.policy))}${row("Vehicle",plate(f.vehicle))}${k?row("Insured vehicle",plate(k.vehicle)+" ("+k.type+")"):""}</dl>
+<h3>Why these numbers can be trusted</h3><ul class="checks">${Object.entries(CHECK).map(([n,fn])=>{const[a,b]=fn(c.checks[n]);return`<li><b class="flag ${a}" aria-hidden="true">${a==="ok"?"✓":"!"}</b>${esc(b)}</li>`}).join("")}</ul>
+<h3>Conversation</h3><ul class="talk" tabindex="0">${c.talk.map(([w,t])=>`<li><span>${w==="caller"?"Caller":"Pakka"}</span>${esc(t)}</li>`).join("")}</ul>
+<h3>History</h3><ul>${c.history.map(h=>`<li class="num">${esc(when(h.at))} · ${esc(h.status)}</li>`).join("")}</ul>`;
+}
+$("rows").onclick=e=>{const r=e.target.closest("tr");if(r)show(r.dataset.ref)};
+$("rows").onkeydown=e=>{if(e.key==="Enter"){const r=e.target.closest("tr");if(r)show(r.dataset.ref)}};
+$("one").onclick=async e=>{const s=e.target.dataset.step;if(!s)return;await api("/"+encodeURIComponent(open)+"/status",{method:"POST",body:JSON.stringify({status:s})});await load();show(open)};
+$("find").oninput=rows;
+async function enter(value){
+  code=value.trim();
+  try{await load()}catch(e){$("err").textContent=e.status===403?"That code is not right.":"The claims desk is not responding.";return}
+  try{sessionStorage.setItem(KEY,code)}catch{}
+  $("gate").hidden=true;document.querySelector("main").hidden=false;$("find").hidden=false;
+  setInterval(()=>load().catch(()=>{}),2000);
+}
+$("gate").querySelector("form").onsubmit=e=>{e.preventDefault();enter($("code").value)};
+let kept="";try{kept=sessionStorage.getItem(KEY)||""}catch{}
+if(kept) enter(kept);
+}
+</script>
+</body>
+</html>

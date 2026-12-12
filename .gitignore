@@ -9,3 +9,5 @@ data/claims.jsonl
 data/tts/
 data/spend.json
 eval/audio/
+data/outbox/
+data/company_code.txt

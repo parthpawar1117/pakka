@@ -1,0 +1,130 @@
+"""The insurer's claims desk: receives claims from Pakka and shows them to staff.
+
+A separate app with its own database. Pakka reaches it only over HTTP, so a
+real insurer replaces it by changing COMPANY_URL. Everything here is synthetic.
+"""
+from __future__ import annotations
+
+import json
+import os
+import secrets
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from company.db import STATUSES, Store
+
+NAME = "Suraksha Motor (Demo)"
+HERE = Path(__file__).resolve().parent
+DATA = HERE.parent / "data"
+STORE = Store(DATA / "company.db")
+CODE_FILE = DATA / "company_code.txt"
+
+app = FastAPI(title=NAME)
+
+
+@lru_cache(maxsize=1)
+def _own_code() -> str:
+    """With no COMPANY_CODE set, make one and keep it on this machine."""
+    if not CODE_FILE.exists():
+        CODE_FILE.write_text(secrets.token_hex(3), encoding="utf-8")
+    return CODE_FILE.read_text(encoding="utf-8").strip()
+
+
+@lru_cache(maxsize=1)
+def _own_key() -> str:
+    return secrets.token_hex(16)            # Pakka runs in the same process, so it can read it
+
+
+def access_code() -> str:
+    return os.getenv("COMPANY_CODE") or _own_code()
+
+
+def intake_key() -> str:
+    return os.getenv("COMPANY_INTAKE_KEY") or _own_key()
+
+
+def _need(given: str, wanted: str) -> None:
+    if not secrets.compare_digest(given.encode(), wanted.encode()):
+        raise HTTPException(403, "not allowed")
+
+
+class Fields(BaseModel):
+    injury: bool | None = None
+    policy: str | None = Field(None, max_length=20)
+    vehicle: str | None = Field(None, max_length=12)
+    date: str | None = Field(None, max_length=10)
+    time: str | None = Field(None, max_length=10)
+    location: str | None = Field(None, max_length=200)
+    damage: list[str] | None = Field(None, max_length=20)
+    third_party: str | None = Field(None, max_length=120)
+
+
+class Checks(BaseModel):
+    policy: str | None = Field(None, max_length=40)
+    match: str | None = Field(None, max_length=40)
+    hearing: str | None = Field(None, max_length=80)
+
+
+class ClaimIn(BaseModel):
+    ref: str = Field(pattern=r"^[A-Z0-9-]{6,24}$")
+    filed_at: str = Field(max_length=32)
+    language: str = Field(max_length=8)
+    fields: Fields
+    checks: Checks
+    talk: list[tuple[Literal["caller", "agent"], str]] = Field(max_length=200)
+
+
+class Step(BaseModel):
+    status: Literal["New", "Surveyor assigned", "Closed"]
+
+
+@lru_cache(maxsize=1)
+def _register() -> dict:
+    rows = json.loads((DATA / "policies.json").read_text(encoding="utf-8"))
+    return {r["policy"]: {k: r[k] for k in ("holder", "vehicle", "type")} for r in rows}
+
+
+@app.get("/")
+def page():
+    return FileResponse(HERE / "index.html")
+
+
+@app.post("/api/claims")
+def receive(claim: ClaimIn, x_intake_key: str = Header("")):
+    _need(x_intake_key, intake_key())
+    return {"ok": True, "company": NAME, "new": STORE.add(claim.model_dump())}
+
+
+@app.get("/api/claims")
+def listing(x_access_code: str = Header("")):
+    _need(x_access_code, access_code())
+    return [{**{k: c[k] for k in ("ref", "received_at", "status", "fields", "checks", "sample")},
+             "holder": _register().get(c["fields"]["policy"], {}).get("holder")} for c in STORE.all()]
+
+
+@app.get("/api/claims/{ref}")
+def detail(ref: str, x_access_code: str = Header("")):
+    _need(x_access_code, access_code())
+    claim = STORE.get(ref)
+    if not claim:
+        raise HTTPException(404, "no such claim")
+    return {**claim, "customer": _register().get(claim["fields"]["policy"]), "steps": STATUSES}
+
+
+@app.post("/api/claims/{ref}/status")
+def move(ref: str, step: Step, x_access_code: str = Header("")):
+    _need(x_access_code, access_code())
+    if not STORE.move(ref, step.status):
+        raise HTTPException(404, "no such claim")
+    return {"ok": True}
+
+
+def add_samples() -> None:
+    """A few marked sample claims, so the desk is not empty on a fresh host."""
+    for c in json.loads((HERE / "samples.json").read_text(encoding="utf-8")):
+        STORE.add(c, sample=True)

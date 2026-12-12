@@ -1,0 +1,99 @@
+[
+ {
+  "ref": "SAMPLE-0001",
+  "filed_at": "2026-12-11T18:20:00",
+  "language": "hi-IN",
+  "fields": {
+   "injury": false,
+   "policy": "PK184463529",
+   "vehicle": "KA14NM9234",
+   "date": "2026-12-11",
+   "time": "17:45",
+   "location": "Hebbal flyover",
+   "damage": [
+    "bumper",
+    "headlight"
+   ],
+   "third_party": "auto"
+  },
+  "checks": {
+   "policy": "verified",
+   "match": "match",
+   "hearing": "both hearings agreed"
+  },
+  "talk": [
+   [
+    "agent",
+    "Sabse pehle: kya kisi ko chot lagi hai?"
+   ],
+   [
+    "caller",
+    "Nahi, sab theek hain"
+   ]
+  ]
+ },
+ {
+  "ref": "SAMPLE-0002",
+  "filed_at": "2026-12-11T20:05:00",
+  "language": "en-IN",
+  "fields": {
+   "injury": true,
+   "policy": "PK763679487",
+   "vehicle": "WB17AH3310",
+   "date": "2026-12-11",
+   "time": "19:30",
+   "location": "Park Street crossing",
+   "damage": [
+    "door"
+   ],
+   "third_party": "bus"
+  },
+  "checks": {
+   "policy": "verified",
+   "match": "match",
+   "hearing": "hearings differed, read back to the caller"
+  },
+  "talk": [
+   [
+    "caller",
+    "My friend is hurt"
+   ],
+   [
+    "agent",
+    "Please call 112 first. The claim is paused here."
+   ]
+  ]
+ },
+ {
+  "ref": "SAMPLE-0003",
+  "filed_at": "2026-12-12T09:10:00",
+  "language": "hi-IN",
+  "fields": {
+   "injury": false,
+   "policy": "PK123456789",
+   "vehicle": "DL29QK9888",
+   "date": "2026-12-12",
+   "time": "08:15",
+   "location": "Ring Road",
+   "damage": [
+    "side mirror"
+   ],
+   "third_party": "none"
+  },
+  "checks": {
+   "policy": "unverified",
+   "match": "unknown_policy",
+   "hearing": "both hearings agreed"
+  },
+  "talk": [
+   [
+    "caller",
+    "Policy 123456789"
+   ],
+   [
+    "agent",
+    "Ye verify nahi hua, surveyor isse check karenge."
+   ]
+  ]
+ }
+]
