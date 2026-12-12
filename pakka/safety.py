@@ -10,24 +10,46 @@ from __future__ import annotations
 
 import re
 
-_INJURY = re.compile(
+_BODY = r"(?:pair|paon|haath|hath|sar|sir|gardan|kamar|ungli|tang|leg|arm|hand|head|neck)"
+_HURT = re.compile(
     r"\b(chot|chote|ghayal|zakhmi|khoon|behosh|haddi|fracture|dard|ambulance|"
-    r"hurt|injur\w*|bleed\w*|blood|unconscious|faint\w*|pain|"
-    r"can'?t (stand|move|breathe)|cannot (stand|move|breathe)|"
-    r"broken (leg|arm|hand|bone|neck))\b"
-    r"|चोट|घायल|खून|बेहोश|हड्डी|ज़ख्मी|जख्मी|दर्द",
-    re.IGNORECASE,
-)
-_NEGATION = re.compile(r"\b(no|not|nobody|none|nahi|nahin|nai)\b|नहीं|नही", re.IGNORECASE)
-_CLAUSE = re.compile(r"[,.;!?।]|\b(?:but|lekin|magar|aur|and)\b", re.IGNORECASE)
+    r"hurt|injur\w*|bleed\w*|blood|unconscious|faint\w*|pain|died|mar gay[ai]|"
+    r"can'?t (?:stand|move|breathe|feel)|cannot (?:stand|move|breathe)|"
+    r"uth nahi|saans nahi|hosh nahi|hospital (?:le|ja)|"
+    r"(?:broke|broken) (?:\w+ )?(?:leg|arm|hand|bone|neck))\b"
+    rf"|\b{_BODY}\s+(?:\w+\s+)?(?:toot|phat|kat|sooj|nahi hil|hil nahi)"
+    r"|चोट|घायल|खून|बेहोश|हड्डी|ज़ख्मी|जख्मी|दर्द"
+    # Words for injury and blood in the other Prisma languages. Not yet
+    # checked by native speakers; Evon's verdict is ORed with these.
+    r"|ಗಾಯ|ರಕ್ತ|காயம்|ரத்தம்|గాయ|రక్తం|আঘাত|রক্ত|जखम|रक्त|ઈજા|લોહી|പരിക്ക|രക്തം|ਸੱਟ|ਖੂਨ",
+    re.IGNORECASE)
+# "thodi / zyada chot nahi" still means someone has some injury.
+_DEGREE = re.compile(r"\b(zyada|jyada|bahut|thodi|halki|serious\w*|badly|minor|major)\b", re.I)
+# Only a negation bound to the injury word counts. "chot lagi hai wo uth nahi
+# pa raha" has a "nahi", but it is about standing up.
+_NOT_HURT = re.compile(
+    r"\b(?:chot|ghayal|zakhmi|dard)(?:\s+(?:lagi|bhi|to|toh|aayi|hua))?\s+(?:nahi|nahin|nai)\b"
+    r"(?!\s+(?:ruk|rok|band|kam))"
+    r"|\b(?:nobody|no ?one|none of us|not|isn'?t|wasn'?t|aren'?t)\s+(?:is\s+|was\s+|got\s+)?(?:hurt|injured|bleeding)\b"
+    r"|\bno\s+(?:injur\w*|blood|bleeding|pain)\b"
+    r"|\b(?:kisi ko )?kuch nahi hua\b|\b(?:everyone|everybody|all|we) (?:is|are) (?:fine|ok|okay|safe)\b"
+    r"|\bsab (?:theek|thik|safe)\b|चोट (?:नहीं|नही)",
+    re.IGNORECASE)
+
+
+def injury_status(text: str) -> str | None:
+    """``hurt``, ``none`` (said nobody is hurt) or ``None`` (not mentioned)."""
+    text = text or ""
+    if _HURT.search(text) and _DEGREE.search(text):
+        return "hurt"
+    rest, denied = _NOT_HURT.subn(" ", text)
+    if _HURT.search(rest):
+        return "hurt"
+    return "none" if denied else None
 
 
 def mentions_injury(text: str) -> bool:
-    """True if any clause says someone is hurt and that clause is not negated."""
-    for clause in _CLAUSE.split(text or ""):
-        if clause and _INJURY.search(clause) and not _NEGATION.search(clause):
-            return True
-    return False
+    return injury_status(text) == "hurt"
 
 
 _PROMISE = re.compile(

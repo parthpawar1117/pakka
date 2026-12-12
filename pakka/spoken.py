@@ -40,6 +40,11 @@ LETTERS = {
 REPEAT = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3}
 CITY_LINK = {"jaise", "jaisa", "as", "for", "जैसे"}
 
+# Short everyday words that would otherwise look like letters. Upper case is
+# exempt: STT writes plate letters in capitals.
+FILLER = set("hai hain tha thi ho se pe ne to toh is it my the and aur ye wo ko ki ke bhi "
+             "was at on in car bus van auto".split())
+
 _TOKEN = re.compile(r"[A-Za-z]+|[0-9]+|[०-९]+|[ऀ-ॿ]+")
 
 
@@ -56,6 +61,8 @@ def _chars_of(tok: str) -> str | None:
         return DIGITS[low]
     if low in LETTERS:
         return LETTERS[low]
+    if tok in FILLER:
+        return None
     if tok.isascii() and tok.isalpha() and len(tok) <= 3:
         return tok.upper()          # "KA", "MX", "pk", single letters
     return None
@@ -171,3 +178,10 @@ def extract_policy(text: str) -> str | None:
         if found is None and re.fullmatch(r"\d{9}", span):
             found = "PK" + span
     return found
+
+
+def extract_other_id(text: str) -> str | None:
+    """Longest ID-like span in another format (5-16 characters, 4+ digits)."""
+    spans = [s for s in _spans(text) if 5 <= len(s) <= 16
+             and sum(c.isdigit() for c in s) >= 4 and not _fit_plate(s)]
+    return max(spans, key=len, default=None)
