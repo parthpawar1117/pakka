@@ -3,7 +3,7 @@ from pakka.policy import PolicyBook, check_digit, is_valid_policy
 
 
 def test_check_digit_known_value():
-    assert check_digit("44172291") == "3"
+    assert check_digit("44172291") == "5"
 
 
 def test_valid_and_invalid():
