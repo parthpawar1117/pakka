@@ -99,7 +99,7 @@ def test_finish_returns_as_soon_as_the_transcript_lands_and_stays_open(monkeypat
 
 # ── Voice arrives sentence by sentence after the text ──────────────────
 def test_text_first_then_speech_in_order(monkeypatch):
-    async def speak(s):
+    async def speak(s, language):
         return s.encode()
     monkeypatch.setattr(srv.gnani, "speak", speak)
     monkeypatch.setattr(srv.gnani, "key", lambda: None)
