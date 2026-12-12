@@ -53,6 +53,9 @@ details li{font-family:ui-monospace,monospace;font-size:13px}
 <option value="te-IN">Telugu + English</option>
 <option value="mr-IN">Marathi + English</option>
 <option value="bn-IN">Bengali + English</option>
+<option value="gu-IN">Gujarati + English</option>
+<option value="ml-IN">Malayalam + English</option>
+<option value="pa-IN">Punjabi + English</option>
 </select>
 </header>
 <div id="status">Connecting…</div>
@@ -102,7 +105,7 @@ function status(t,err){$("status").textContent=t;$("status").className=err?"err"
 
 function connect(){
   const open=state!=="filed"&&Object.values(fields).some(v=>v!==null);
-  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws"+(open?"?resume=1":""));
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws?lang="+$("lang").value+(open?"&resume=1":""));
   ws.onopen=()=>{if(open)ws.send(JSON.stringify({type:"resume",claim:{fields}}));status("Ready. Hold the red button and speak.")};
   ws.onclose=()=>{status("Offline. The claim so far is saved on this phone. Reconnecting…",true);setTimeout(connect,2000)};
   ws.onmessage=e=>{
@@ -151,6 +154,8 @@ $("talk").addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.r
 $("talk").addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")up(e)});
 $("typed").addEventListener("submit",e=>{e.preventDefault();const t=$("say").value.trim();if(t&&ws.readyState===1){ws.send(JSON.stringify({type:"text",text:t}));$("say").value=""}});
 
+try{$("lang").value=localStorage.getItem("pakka.lang")||"hi-IN"}catch{}
+$("lang").onchange=()=>{try{localStorage.setItem("pakka.lang",$("lang").value)}catch{}if(ws.readyState===1)ws.send(JSON.stringify({type:"language",language:$("lang").value}))};
 $("fresh").onclick=()=>{try{localStorage.removeItem(STORE)}catch{}location.reload()};
 try{const s=JSON.parse(localStorage.getItem(STORE)||"null");if(s&&s.state!=="filed"&&Date.now()-s.at<36e5){fields=s.fields;match=s.match;state=s.state}}catch{}
 render();

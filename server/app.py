@@ -29,6 +29,7 @@ load_dotenv()
 
 from pakka import budget, gnani  # noqa: E402
 from pakka.claim import COMMON, Claim  # noqa: E402
+from pakka.lang import LINES, say  # noqa: E402
 from pakka.policy import PolicyBook  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,17 +37,27 @@ BOOK = PolicyBook.load(ROOT / "data" / "policies.json")
 FILED = ROOT / "data" / "claims.jsonl"
 
 
+_fetched: set[str] = set()
+
+
+async def fetch(language: str) -> None:
+    """Buy the fixed sentences of one language once; they are replayed from disk."""
+    if language in _fetched or not gnani.key():
+        return
+    _fetched.add(language)
+    for line in COMMON:
+        for s in gnani.sentences(say(line, language)):
+            try:
+                await gnani.speak(s, language=language)
+            except Exception:
+                _fetched.discard(language)
+                return                      # no credits or no network: fetched when needed
+
+
 @asynccontextmanager
 async def ready(app: FastAPI):
     """Fetch the fixed sentences once, in the background, so even the first is instant."""
-    async def fetch():
-        for line in COMMON:
-            for s in gnani.sentences(line):
-                try:
-                    await gnani.speak(s)
-                except Exception:
-                    return                  # no credits or no network: fetched when needed
-    task = asyncio.create_task(fetch())
+    task = asyncio.create_task(fetch("hi-IN"))
     yield
     task.cancel()
 
@@ -84,6 +95,8 @@ class Call:
         self.claim = Claim(BOOK, extra_extract=gnani.evon_extract if gnani.key() else None)
         self.stt: gnani.TwoHearings | None = None
         self.turn = 0
+        self.language = "hi-IN"
+        self.last = ""                      # last reply, before translation
         self.voice: asyncio.Task | None = None
         self.jobs: set[asyncio.Task] = set()
         self.lock = asyncio.Lock()          # one change to the claim at a time
@@ -98,10 +111,16 @@ class Call:
         if self.voice:
             self.voice.cancel()
 
+    def speaks(self, language: str | None) -> None:
+        if language == "hi-IN" or language in LINES:
+            self.language = language
+            self.later(fetch(language))
+
     async def reply(self, text: str) -> None:
         """Text at once; speech follows, one sentence at a time."""
         self.hush()
         self.turn += 1
+        self.last, text = text, say(text, self.language)
         claim = self.claim
         await self.ws.send_json({"type": "reply", "turn": self.turn, "text": text, "state": claim.state,
                                  "fields": claim.fields, "match": claim.match,
@@ -119,7 +138,7 @@ class Call:
 
     async def say(self, text: str, turn: int) -> None:
         # Bought in parallel (spaced to Gnani's limit), sent in order.
-        parts = [self.later(gnani.speak(s)) for s in gnani.sentences(text)]
+        parts = [self.later(gnani.speak(s, language=self.language)) for s in gnani.sentences(text)]
         for part in parts:
             try:
                 audio = await part
@@ -152,8 +171,9 @@ class Call:
         if self.stt:
             await self.stt.close()
 
-    async def listen(self, language: str) -> None:
+    async def listen(self) -> None:
         self.hush()
+        language = self.language
         if not gnani.key():
             await self.ws.send_json({"type": "error", "text": "Voice needs GNANI_API_KEY in .env on the server. Typed turns still work."})
             return
@@ -177,10 +197,11 @@ class Call:
 async def talk(ws: WebSocket):
     await ws.accept()
     call = Call(ws)
+    call.speaks(ws.query_params.get("lang"))
     if "resume" not in ws.query_params:
         await call.reply(call.claim.opening())
     if gnani.key() and budget.ok():
-        call.stt = gnani.TwoHearings(ws.query_params.get("lang") or "hi-IN")
+        call.stt = gnani.TwoHearings(call.language)
         call.later(call.stt.warm())
     try:
         while True:
@@ -198,7 +219,11 @@ async def talk(ws: WebSocket):
             elif kind == "resume":
                 await call.reply(call.claim.resume(data.get("claim") or {}))
             elif kind == "start":
-                await call.listen(data.get("language") or "hi-IN")
+                call.speaks(data.get("language"))
+                await call.listen()
+            elif kind == "language":
+                call.speaks(data.get("language"))
+                await call.reply(call.last)     # say the open question again, in the new language
             elif kind == "stop" and call.listening:
                 call.listening = False
                 text, words = await call.stt.finish()
