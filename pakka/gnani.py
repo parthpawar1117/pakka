@@ -255,10 +255,18 @@ async def speak(text: str, client: httpx.AsyncClient | None = None) -> bytes | N
     own = client is None
     client = client or httpx.AsyncClient(timeout=20)
     try:
-        await _turnstile()
-        r = await client.post(f"{BASE}/api/v1/tts/inference", json=body,
-                              headers={"X-API-Key-ID": key()})
-        r.raise_for_status()
+        for last in (False, False, True):      # a read-back must not lose a sentence
+            await _turnstile()
+            try:
+                r = await client.post(f"{BASE}/api/v1/tts/inference", json=body,
+                                      headers={"X-API-Key-ID": key()})
+                r.raise_for_status()
+                break
+            except httpx.HTTPError as e:
+                logging.getLogger("pakka").warning("Timbre: %s", getattr(e, "response", None) or type(e).__name__)
+                refused = getattr(getattr(e, "response", None), "status_code", 500) in (400, 401, 402, 403, 422)
+                if last or refused:
+                    raise
         TTS_CACHE.mkdir(parents=True, exist_ok=True)
         hit.write_bytes(r.content)
         budget.add_speech(len(body["text"]))

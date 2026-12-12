@@ -152,3 +152,16 @@ def test_speech_detected_but_never_transcribed_is_retried(monkeypatch):
         await asyncio.sleep(.02)
         assert await s.finish(timeout=.3) == "theek hai" and len(opened) == 2
     asyncio.run(asyncio.wait_for(go(), 5))
+
+
+def test_a_failed_sentence_is_bought_again(monkeypatch, tmp_path):
+    import httpx
+    monkeypatch.setenv("GNANI_API_KEY", "test")
+    monkeypatch.setattr(gnani, "TTS_CACHE", tmp_path)
+    replies = [httpx.Response(429, text="slow down"), httpx.Response(200, content=b"wav")]
+    api = httpx.MockTransport(lambda r: replies.pop(0))
+
+    async def go():
+        async with httpx.AsyncClient(transport=api) as c:
+            return await gnani.speak("Policy: P K.", c)
+    assert asyncio.run(go()) == b"wav"
