@@ -1,0 +1,161 @@
+"""Gnani API Platform clients: Prisma (STT), Evon (LLM), Timbre (TTS).
+
+One key, one base URL, sent as ``X-API-Key-ID`` from the server only; the
+browser never sees it. Endpoints and parameters follow docs.gnani.ai
+(Quick Start, Prisma v3 realtime, Evon chat completions, Timbre inference).
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+
+import httpx
+
+BASE = os.getenv("GNANI_BASE_URL", "https://api.vachana.ai")
+WS_BASE = BASE.replace("https://", "wss://")
+
+# Words Prisma should expect: car parts in Hinglish, number and letter words.
+KEYTERMS = [
+    "mudguard", "bumper", "headlight", "taillight", "side mirror", "bonnet", "dikki",
+    "windshield", "indicator", "scooty", "policy number", "gaadi number",
+    "double", "triple", "shunya", "jaise", "signal", "chowk", "flyover",
+    "Mumbai", "Kolkata", "Delhi", "Pune", "Surat", "Agra", "Bangalore", "Chennai",
+]
+TOPIC = ("Motor insurance claim after a road accident: policy number, vehicle "
+         "registration, time, place, damaged parts, other vehicle, injury.")
+
+
+def key() -> str | None:
+    return os.getenv("GNANI_API_KEY") or None
+
+
+def stt_headers(language: str = "hi-IN,en-IN") -> dict[str, str]:
+    return {
+        "x-api-key-id": key() or "",
+        "model": "prisma-v3.0",            # default is v2.5: set it explicitly
+        "language_code": language,
+        "x-sample-rate": "16000",
+        "format": "transcribe",            # digits as digits: best for IDs
+        "keyterms": json.dumps(KEYTERMS),
+        "topic": TOPIC,
+        "x-min-silence-ms": "700",         # roadside pauses run long
+    }
+
+
+class SttSession:
+    """One push-to-talk turn over the Prisma realtime WebSocket."""
+
+    def __init__(self, language: str = "hi-IN,en-IN"):
+        self.language = language
+        self.ws = None
+        self.texts: list[str] = []
+        self._reader: asyncio.Task | None = None
+        self._last = asyncio.Event()
+
+    async def open(self) -> None:
+        import websockets
+        self.ws = await websockets.connect(f"{WS_BASE}/stt/v3/stream",
+                                           additional_headers=stt_headers(self.language),
+                                           max_size=2**22)
+        self._reader = asyncio.create_task(self._read())
+
+    async def _read(self) -> None:
+        async for raw in self.ws:
+            if isinstance(raw, bytes):
+                continue
+            msg = json.loads(raw)
+            if msg.get("type") == "transcript" and msg.get("text"):
+                self.texts.append(msg["text"])
+                self._last.set()
+            elif msg.get("type") == "error":
+                self.texts.append("")
+                self._last.set()
+
+    async def send(self, frame: bytes) -> None:
+        await self.ws.send(frame)
+
+    async def finish(self, quiet: float = 0.6, timeout: float = 8.0) -> str:
+        """Commit the utterance and gather transcripts until the line goes quiet."""
+        await self.ws.send(json.dumps({"type": "commit"}))
+        loop = asyncio.get_running_loop()
+        end = loop.time() + timeout
+        got_any = False
+        while loop.time() < end:
+            self._last.clear()
+            try:
+                await asyncio.wait_for(self._last.wait(), quiet if got_any else end - loop.time())
+                got_any = True
+            except asyncio.TimeoutError:
+                if got_any:
+                    break
+        await self.ws.close()
+        if self._reader:
+            self._reader.cancel()
+        return " ".join(t for t in self.texts if t).strip()
+
+
+def tts_body(text: str, voice: str = "Shivani", language: str = "hi-en") -> dict:
+    return {"text": text[:2048], "voice": voice, "model": "timbre-v3.0", "language": language,
+            "audio_config": {"sample_rate": 24000, "container": "wav"}}
+
+
+async def speak(text: str, client: httpx.AsyncClient | None = None) -> bytes | None:
+    """Timbre REST: whole WAV for one reply. None when no key is set."""
+    if not key():
+        return None
+    own = client is None
+    client = client or httpx.AsyncClient(timeout=20)
+    try:
+        r = await client.post(f"{BASE}/api/v1/tts/inference", json=tts_body(text),
+                              headers={"X-API-Key-ID": key()})
+        r.raise_for_status()
+        return r.content
+    finally:
+        if own:
+            await client.aclose()
+
+
+EXTRACT_SCHEMA = {
+    "name": "claim_turn",
+    "schema": {
+        "type": "object",
+        "properties": {
+            "someone_hurt": {"type": ["boolean", "null"]},
+            "location": {"type": ["string", "null"]},
+            "damage": {"type": ["string", "null"]},
+            "third_party": {"type": ["string", "null"]},
+        },
+        "required": ["someone_hurt", "location", "damage", "third_party"],
+        "additionalProperties": False,
+    },
+}
+EXTRACT_PROMPT = (
+    "You read one turn of a caller reporting a road accident for an insurance claim, in any "
+    "Indian language mixed with English. Return JSON only. someone_hurt: true if the caller says "
+    "any person is hurt, bleeding, unconscious or cannot move; false if they say nobody is hurt; "
+    "null if not mentioned. location: the place of the accident in a few words, or null. "
+    "damage: the damaged vehicle part, or null. third_party: the other vehicle type "
+    "(car, truck, bus, auto, bike) or 'none', or null. Never output policy or vehicle numbers."
+)
+
+
+def evon_extract(text: str) -> dict:
+    """One Evon call per turn. Any failure returns {} and the rules carry on alone."""
+    if not key():
+        return {}
+    try:
+        from openai import OpenAI
+        client = OpenAI(base_url=f"{BASE}/v1", api_key=key(),
+                        default_headers={"X-API-Key-ID": key()}, timeout=8)
+        r = client.chat.completions.create(
+            model="evon-v3.5",
+            messages=[{"role": "system", "content": EXTRACT_PROMPT},
+                      {"role": "user", "content": text}],
+            response_format={"type": "json_schema", "json_schema": EXTRACT_SCHEMA},
+            temperature=0, max_tokens=200,
+            extra_body={"reasoning_effort": "none"},   # thinking eats the 100k/day quota
+        )
+        return json.loads(r.choices[0].message.content or "{}")
+    except Exception:
+        return {}
