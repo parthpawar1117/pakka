@@ -25,6 +25,13 @@ _HURT = re.compile(
     # checked by native speakers; Evon's verdict is ORed with these.
     r"|ಗಾಯ|ರಕ್ತ|காயம்|ரத்தம்|గాయ|రక్తం|আঘাত|রক্ত|जखम|रक्त|ઈજા|લોહી|പരിക്ക|രക്തം|ਸੱਟ|ਖੂਨ",
     re.IGNORECASE)
+_NATIVE_HURT = re.compile("ಗಾಯ|ரத்தம்|காயம்|గాయ|আঘাত|ઈજા|പരിക്ക|ਸੱਟ")
+# "No injury" in those languages. The negation must be the very next word (or
+# joined to it), so "hurt, cannot walk" stays an injury.
+_NATIVE_NOT_HURT = re.compile(
+    r"ಗಾಯ\S*\s+(?:ಆಗಿಲ್ಲ|ಇಲ್ಲ|ಆಗಲಿಲ್ಲ)|காயம்\s+(?:இல்லை|இல்ல|ஏற்படவில்லை|படவில்லை)"
+    r"|గాయ\S*\s+(?:కాలేదు|లేదు|లేవు|తగలలేదు)|আঘাত\s+(?:লাগেনি|পায়নি|নেই|হয়নি)"
+    r"|ઈજા\s+(?:થઈ\s+)?નથી|പരിക്ക(?:ില്ല|്\s+(?:ഇല്ല|പറ്റിയിട്ടില്ല|പറ്റിയില്ല)|ുകളില്ല)|ਸੱਟ\s+ਨਹੀਂ")
 # "thodi / zyada chot nahi" still means someone has some injury.
 _DEGREE = re.compile(r"\b(zyada|jyada|bahut|thodi|halki|serious\w*|badly|minor|major)\b", re.I)
 # Only a negation bound to the injury word counts. "chot lagi hai wo uth nahi
@@ -47,6 +54,8 @@ _SOMEONE_ELSE = re.compile(
 
 def injury_status(text: str) -> str | None:
     """``hurt``, ``none`` (said nobody is hurt) or ``None`` (not mentioned)."""
+    if _NATIVE_HURT.search(text or ""):
+        return "hurt" if _HURT.search(_NATIVE_NOT_HURT.sub(" ", text)) else "none"
     other = to_devanagari(text)
     if other != (text or "") and (found := _status(to_roman(other))):
         return found                    # Hindi words written in another script

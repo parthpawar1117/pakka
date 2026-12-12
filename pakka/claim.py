@@ -139,7 +139,7 @@ class Claim:
         # it afterwards (see late). Only an unclear turn waits for it.
         self.wants_model = bool(use) and self._rules_cover(text)
         self._extra = (self.extra_extract(self._raw) if use and not self.wants_model else {}) or {}
-        hurt = injury_status(text)
+        hurt = injury_status(self._raw)
         if hurt is None and self.asked == "injury":
             if re.match(r"^\W*(haan|haa|han|ha|ji haan|yes|yeah|हाँ|हां)(\W|$)", text, re.I):
                 hurt = "hurt"
@@ -167,9 +167,9 @@ class Claim:
         return self._collecting(text)
 
     def _rules_cover(self, text: str) -> bool:
-        if self.state != "collecting" or injury_status(text) == "hurt":
+        if self.state != "collecting" or injury_status(self._raw) == "hurt":
             return True
-        if self.asked == "injury" and injury_status(text):
+        if self.asked == "injury" and injury_status(self._raw):
             return True
         return bool(self.asked in ("location", "damage") or self._plate_in(text, None) or self._policy_in(text)
                     or parse_time(text) or self._parts(text) or _THIRD.search(text) or _PLACE.search(text)

@@ -54,6 +54,7 @@ def stt_headers(language: str = "hi-IN", fmt: str = "transcribe") -> dict[str, s
         "keyterms": json.dumps(KEYTERMS),
         "topic": TOPIC,
         "x-min-silence-ms": "700",         # roadside pauses run long
+        "x-idle-timeout-sec": "300",       # stay ready while the caller thinks
     }
 
 
@@ -242,11 +243,11 @@ def sentences(text: str) -> list[str]:
     return [x for x in re.split(r"(?<=[.?!\u0964])\s+", text.strip()) if x]
 
 
-async def speak(text: str, client: httpx.AsyncClient | None = None) -> bytes | None:
+async def speak(text: str, client: httpx.AsyncClient | None = None, language: str = "hi-IN") -> bytes | None:
     """Timbre REST: whole WAV for one reply, cached on disk. None when no key is set."""
     if not key():
         return None
-    body = tts_body(text)
+    body = tts_body(text, language="hi-en" if language == "hi-IN" else language)
     hit = TTS_CACHE / (hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:24] + ".wav")
     if hit.exists():
         return hit.read_bytes()
