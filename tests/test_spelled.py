@@ -12,6 +12,7 @@ from pakka.spoken import extract_plate, extract_policy
     ("मेरा गाड़ी नंबर है GJ 140 जैसे Thane B जैसे Bangalore 7,500 टू mudguard डैमेज हुआ", "GJ14TB7502"),
     ("मेरा गाड़ी नंबर है जी जे वन फ़ोर टी, जैसे थाने बी जैसे बैंगलोर सेवन थाउजेंड फाइव हंड्रेड टू, मडगार्ड", "GJ14TB7502"),
     ("என் வண்டி number TN 6 meters, jaise Mumbai X, jaise Xerox 7548, bonnet", "TN06MX7548"),
+    ("My car number is UP 29D, Jase Delhi T Jase Thane 2324, hit by a truck.", "UP29DT2324"),
     ("number is KA 5 M for Mumbai K for Kolkata 4521", "KA05MK4521"),
     ("गाड़ी नंबर डी एल दो नौ क्यू के नौ ट्रिपल आठ।", "DL29QK9888"),
 ])

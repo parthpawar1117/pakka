@@ -50,7 +50,7 @@ LETTERS = {
 }
 LETTERS |= {"जेड": "Z", "डब्लू": "W", "व्ही": "V", "ऐ": "A", "एं": "M"}
 REPEAT = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3}
-LIKE = {"jaise", "jaisa", "जैसे", "जेसे"}           # "Q jaise Queen"
+LIKE = {"jaise", "jaisa", "jase", "जैसे", "जेसे"}           # "Q jaise Queen"
 CITY_LINK = LIKE | {"as", "for"}
 # First letters of the words people spell with, in Hindi script.
 SPELLERS = {word: letter for letter, words in {
