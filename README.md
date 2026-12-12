@@ -52,7 +52,13 @@ The price is more questions: both hearings agreed on 12, 9 and 5 of the 22 plate
 
 A filed claim is sent over HTTP to the insurer's own system, and the caller gets a reference number. We built a made-up insurer, **Suraksha Motor (Demo)**, to show it: open `/company/` beside the phone and the claim appears by itself, about a second after filing in our local test.
 
-Staff see what happened, an injury flag, **why each number can be trusted** (check digit, policy match, whether both hearings agreed), and the conversation. They can move a claim from New to Surveyor assigned to Closed. There is no approve button: that is a person's decision, outside this tool.
+Staff see what happened, an injury flag, **why each number can be trusted** (check digit, policy match, whether both hearings agreed), and the conversation. They assign one of five made-up surveyors, then close the claim.
+
+**The caller's language decides who is suggested.** Someone who reported in Marathi gets the least busy surveyor who speaks Marathi. Staff make the choice, and the caller's phone then shows the name, employee number and phone, and says so aloud.
+
+**Heard next to seen.** After filing, the caller can add photos of the number plate, the damage and the vehicle. Staff see the plate photo beside the number Pakka heard, and a person compares them: no AI reads the photos. For the demo, use the built-in sample pictures. They are drawn from the number in the claim, so they always match it and prove nothing about accuracy.
+
+ There is no approve button: that is a person's decision, outside this tool.
 
 | | |
 |---|---|

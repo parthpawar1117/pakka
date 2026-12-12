@@ -8,7 +8,7 @@ State as of Sat 12 Dec 2026, evening IST. Read [README.md](README.md) first for 
 
 | Part | State |
 |---|---|
-| Claim conversation, ID checks, corrections, injury gate | Works in typed mode. 214 tests pass, Hindi in Devanagari included |
+| Claim conversation, ID checks, corrections, injury gate | Works in typed mode. 222 tests pass, Hindi in Devanagari included |
 | Speed | Reply text about 0.5 s after release, stored speech 0.1 s later (was 6.4 s). Prisma sessions stay open; Evon runs after the reply |
 | Company desk (`company/`, page `/company/`) | Works end to end. Access code is `COMPANY_CODE`, or the one in `data/company_code.txt` if unset |
 | Hosting | Live on Render free plan: https://pakka-6yki.onrender.com. Deploys from `feat/pakka`. A push restarts it and clears filed claims |
