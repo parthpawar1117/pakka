@@ -55,7 +55,8 @@ Without a key the typed box still runs the full conversation.
 
 ## Limits
 
-- Replies are in Hinglish only, whichever language the caller uses.
+- Replies are in Hinglish only, whichever language the caller uses. Hindi is understood in Roman or Devanagari script; plate letters in other scripts are not read yet.
+- Filed claims (`/api/claims`) need `SURVEYOR_TOKEN`, sent as `X-Surveyor-Token`. With no token set, nobody can read them.
 - Injury words outside Hindi and English have not been checked by native speakers.
 - Our check digit works because we designed the synthetic policy format. A real insurer's format may have none; the cross-match and read-back still apply.
 - Odia is not supported by Prisma or Timbre.

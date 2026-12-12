@@ -8,7 +8,7 @@ State as of Sat 12 Dec 2026, evening IST. Read [README.md](README.md) first for 
 
 | Part | State |
 |---|---|
-| Claim conversation, ID checks, corrections, injury gate | Works in typed mode. 94 tests pass |
+| Claim conversation, ID checks, corrections, injury gate | Works in typed mode. 134 tests pass, Hindi in Devanagari included |
 | Phone page | Checked in headless Edge at 360 px: correction, reload and resume, 1,024-byte audio frames |
 | Prisma, Evon, Timbre (`pakka/gnani.py`) | Written from the docs. **Never run against the live API** |
 | Noise test (`eval/run_audio.py`) | Written, **not run** |
@@ -23,7 +23,7 @@ The only eval result is text level (30 dev calls, perfect transcripts, all corre
 3. **Fix what breaks.** Likely suspects:
    - Prisma may return plate letters in Kannada, Tamil or another script. `spoken.py` reads only Latin and Devanagari.
    - `hi-en` as the Timbre language, the JSON `keyterms` header and the voice names come from the docs, unconfirmed.
-   - `SttSession` hides the text of Prisma error messages. Log it first if transcripts come back empty.
+   - If transcripts come back empty, the server log shows Prisma's error text.
 4. **Noise test** (about 8 credits): `python eval/run_audio.py --snr 10,5,0 --yes`. Put the real numbers in the README, failures included.
 5. **Replies in the caller's language.** They are Hinglish only, and judges may test any Prisma language. Prompts live in `pakka/claim.py`.
 6. **Host it** somewhere that keeps WebSockets open (Render or Railway, not Vercel functions). The mic needs HTTPS.
@@ -42,7 +42,7 @@ The only eval result is text level (30 dev calls, perfect transcripts, all corre
 
 - Evon free tier: 1 request a second, 100,000 tokens a day. `needs_model()` already skips turns that don't need it.
 - Timbre replies are cached in `data/tts/` (not in git), so a fresh host pays for each prompt once.
-- Filed claims go to `data/claims.jsonl`. `/api/claims` shows them **without a login**: protect it before hosting publicly.
+- Filed claims go to `data/claims.jsonl`. `/api/claims` needs `SURVEYOR_TOKEN`; set it as a secret on the host.
 
 ## Open questions
 
