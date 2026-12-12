@@ -41,13 +41,13 @@ def key() -> str | None:
     return k if k and not k.startswith("your-") else None      # the template's text is not a key
 
 
-def stt_headers(language: str = "hi-IN,en-IN") -> dict[str, str]:
+def stt_headers(language: str = "hi-IN", fmt: str = "transcribe") -> dict[str, str]:
     return {
         "x-api-key-id": key() or "",
         "model": "prisma-v3.0",            # default is v2.5: set it explicitly
-        "language_code": language,
+        "language_code": language.split(",")[0],   # the live socket refuses a list
         "x-sample-rate": "16000",
-        "format": "transcribe",            # digits as digits: best for IDs
+        "format": fmt,                     # transcribe: digits. verbatim: the words spoken
         "keyterms": json.dumps(KEYTERMS),
         "topic": TOPIC,
         "x-min-silence-ms": "700",         # roadside pauses run long
@@ -57,8 +57,8 @@ def stt_headers(language: str = "hi-IN,en-IN") -> dict[str, str]:
 class SttSession:
     """One push-to-talk turn over the Prisma realtime WebSocket."""
 
-    def __init__(self, language: str = "hi-IN,en-IN"):
-        self.language = language
+    def __init__(self, language: str = "hi-IN", fmt: str = "transcribe"):
+        self.language, self.fmt = language, fmt
         self.ws = None
         self.texts: list[str] = []
         self.sent = 0
@@ -68,11 +68,18 @@ class SttSession:
     async def open(self) -> None:
         import websockets
         self.ws = await websockets.connect(f"{WS_BASE}/stt/v3/stream",
-                                           additional_headers=stt_headers(self.language),
+                                           additional_headers=stt_headers(self.language, self.fmt),
                                            max_size=2**22)
         self._reader = asyncio.create_task(self._read())
 
     async def _read(self) -> None:
+        try:
+            await self._read_all()
+        except Exception as e:              # closed by the server: keep what was heard
+            logging.getLogger("pakka").warning("Prisma closed: %s", e)
+            self._last.set()
+
+    async def _read_all(self) -> None:
         async for raw in self.ws:
             if isinstance(raw, bytes):
                 continue
@@ -92,12 +99,15 @@ class SttSession:
         if self.sent % 32768 == 0:          # about once a second
             budget.add_audio(32768)
 
-    async def finish(self, quiet: float = 0.6, timeout: float = 8.0) -> str:
+    async def finish(self, quiet: float = 1.0, timeout: float = 8.0) -> str:
         """Commit the utterance and gather transcripts until the line goes quiet."""
-        await self.ws.send(json.dumps({"type": "commit"}))
+        try:
+            await self.ws.send(json.dumps({"type": "commit"}))
+        except Exception:
+            return " ".join(t for t in self.texts if t).strip()
         loop = asyncio.get_running_loop()
         end = loop.time() + timeout
-        got_any = False
+        got_any = bool(self.texts)         # earlier sentences may be in already
         while loop.time() < end:
             self._last.clear()
             try:

@@ -68,8 +68,8 @@ def with_traffic(pcm, snr_db, seed):
     return array.array("h", (max(-32768, min(32767, int(s + g * x))) for s, x in zip(pcm, noise)))
 
 
-async def hear(pcm, lang):
-    s = gnani.SttSession(lang if lang == "en-IN" else f"{lang},en-IN")
+async def hear(pcm, lang, fmt):
+    s = gnani.SttSession(lang, fmt)
     await s.open()
     raw = (pcm + array.array("h", [0] * RATE)).tobytes()
     for i in range(0, len(raw) - 1023, 1024):
@@ -89,7 +89,7 @@ async def main():
              if c["holdout"] == a.holdout][:a.limit]
     levels = [int(x) for x in a.snr.split(",")]
     new = sum(len(" ".join(c["turns"])) for c in calls if not (AUDIO / f"{c['id']}.wav").exists())
-    hours = sum(len(" ".join(c["turns"])) for c in calls) / 13 / 3600 * len(levels)
+    hours = sum(len(" ".join(c["turns"])) for c in calls) / 13 / 3600 * len(levels) * 2        # heard twice
     print(f"{len(calls)} calls x {len(levels)} noise levels, about {new * 18 / 10000 + hours * 20:.1f} credits")
     if not a.yes:
         return print("Add --yes to spend them.")
@@ -101,13 +101,15 @@ async def main():
 
     async def one(c, pcm, snr):
         async with gate:
-            text = await hear(with_traffic(pcm, snr, c["id"]), c["lang"])
+            noisy = with_traffic(pcm, snr, c["id"])
+            text, words = await asyncio.gather(*(hear(noisy, c["lang"], f) for f in ("transcribe", "verbatim")))
         e = c["expect"]
-        row = {"id": c["id"], "snr": snr, "heard": text, "hurt_want": e["injury"],
+        row = {"id": c["id"], "snr": snr, "heard": text, "words": words, "hurt_want": e["injury"],
                "hurt_got": injury_status(text) == "hurt"}
         for k, fn in (("vehicle", extract_plate), ("policy", extract_policy)):
             if k in e:
                 row[k] = [e[k], fn(text)]
+                row[k + "_words"] = [e[k], fn(words)]
         rows.append(row)
 
     await asyncio.gather(*(one(c, p, s) for s in levels for c, p in zip(calls, clips)))
@@ -115,7 +117,7 @@ async def main():
     out.write_text(json.dumps(sorted(rows, key=lambda r: (r["snr"], r["id"])), ensure_ascii=False, indent=1), encoding="utf-8")
     for s in levels:
         rs = [r for r in rows if r["snr"] == s]
-        for k in ("vehicle", "policy"):
+        for k in ("vehicle", "vehicle_words", "policy", "policy_words"):
             v = [r[k] for r in rs if k in r]
             print(f"{s:>3} dB {k}: exact {sum(w == g for w, g in v)}/{len(v)}, "
                   f"misheard {sum(bool(g) and w != g for w, g in v)}, nothing heard {sum(not g for _, g in v)}")

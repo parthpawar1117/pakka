@@ -13,6 +13,7 @@ import re
 
 from pakka.prior import plate_validator as pv
 from pakka.prior import rto
+from pakka.script import _fold
 
 DIGITS = {
     "zero": "0", "shunya": "0", "sunya": "0", "oh": "0", "o": "0",
@@ -23,6 +24,9 @@ DIGITS = {
     "शून्य": "0", "एक": "1", "दो": "2", "तीन": "3", "चार": "4", "पांच": "5", "पाँच": "5",
     "छह": "6", "छः": "6", "छे": "6", "सात": "7", "आठ": "8", "नौ": "9",
 }
+# English number words as Prisma writes them in Hindi script. "टीन" is "teen".
+DIGITS |= {"जीरो": "0", "ओह": "0", "वन": "1", "टू": "2", "थ्री": "3", "टीन": "3", "फोर": "4", "फाइव": "5",
+           "सिक्स": "6", "सेवन": "7", "एट": "8", "नाइन": "9", "नाईन": "9"}
 for _i, _d in enumerate("०१२३४५६७८९"):
     DIGITS[_d] = str(_i)
 
@@ -37,6 +41,7 @@ LETTERS = {
     "ओ": "O", "पी": "P", "क्यू": "Q", "आर": "R", "एस": "S", "टी": "T", "यू": "U",
     "वी": "V", "डब्ल्यू": "W", "एक्स": "X", "वाई": "Y", "जेड": "Z",
 }
+LETTERS |= {"जेड": "Z", "डब्लू": "W", "व्ही": "V", "ऐ": "A"}
 REPEAT = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3}
 CITY_LINK = {"jaise", "jaisa", "as", "for", "जैसे"}
 
@@ -48,13 +53,19 @@ FILLER = set("hai hain tha thi ho se pe ne to toh is it my the and aur ye wo ko 
 _TOKEN = re.compile(r"[A-Za-z]+|[0-9]+|[०-९]+|[ऀ-ॿ]+")
 
 
+DIGITS = {_fold(k): v for k, v in DIGITS.items()}
+LETTERS = {_fold(k): v for k, v in LETTERS.items()}
+_JOINED = re.compile(r"(डबल|ट्रिपल)(?=[\u0900-\u0963])")      # "डबलटीन" is "double teen"
+
+
 def _tokens(text: str) -> list[str]:
-    return _TOKEN.findall(text or "")
+    text = re.sub("[\u0964\u0965]", " ", text or "")
+    return _TOKEN.findall(_JOINED.sub(r"\1 ", text))
 
 
 def _chars_of(tok: str) -> str | None:
     """Characters one word stands for, or None if it is not part of an ID."""
-    low = tok.lower()
+    low = _fold(tok.lower())
     if tok.isdigit() and tok.isascii():
         return tok
     if low in DIGITS:
