@@ -1,0 +1,530 @@
+[
+ {
+  "id": "c04",
+  "snr": 0,
+  "heard": "DL 29Q, jaise Queen ke, jaise Kolkata 9888. The mudguard is broken. It happened. Around 9:40.",
+  "words": "DL iven qu, jase queen ke, jase kolkata nine thousand eight hundred eighty eight. The mudguard is broken; it happened. Around nine forty.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "DL29QK9888",
+   null
+  ],
+  "vehicle_words": [
+   "DL29QK9888",
+   null
+  ]
+ },
+ {
+  "id": "c08",
+  "snr": 0,
+  "heard": "मेरा गाड़ी number है GJ 143 जैसे Thane V जैसे Bangalore 7,502 mudguard damage हुआ।",
+  "words": "मेरा गाड़ी नंबर है जी जे वन फोर टी, जैसे थाने बी जैसे बैंगलोर सेवन थाउजेंड फाइव हंड्रेड टू, मडगार्ड डैमेज हुआ।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ14TB7502",
+   null
+  ],
+  "vehicle_words": [
+   "GJ14TB7502",
+   "GJ14TB7"
+  ]
+ },
+ {
+  "id": "c12",
+  "snr": 0,
+  "heard": "என் வண்டி number TN 6 meters, JSE Mumbai X, JSE Xerox 7548, bonnet உடைந்தது.",
+  "words": "என் வண்டி நம்பர் டிஎன் ஆறு மீட்டர்ஸ், ஜெர்சி மும்பை எக்ஸ், ஜெர்சி ஜீரோ எக்ஸ் ஏழு ஆயிரத்தி ஐநூற்று நாற்பத்தெட்டு, பானெட் உடைந்தது.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TN06MX7548",
+   null
+  ],
+  "vehicle_words": [
+   "TN06MX7548",
+   null
+  ]
+ },
+ {
+  "id": "c16",
+  "snr": 0,
+  "heard": "Vehicle TM 17 V, jaise Bangalore D, jaise Delhi 9893. The bonnet is broken. It happened. Now 9:40. The other driver is bleeding from his head.",
+  "words": "Vehicle TM seventeen V, jaise Bangalore D, jaise Delhi, nine thousand eight hundred ninety three. The bonnet is broken. It happened. Now nine forty. The other driver is bleeding from his head.",
+  "hurt_want": true,
+  "hurt_got": true,
+  "vehicle": [
+   "TN17BD9893",
+   null
+  ],
+  "vehicle_words": [
+   "TN17BD9893",
+   null
+  ]
+ },
+ {
+  "id": "c20",
+  "snr": 0,
+  "heard": "मेरा गाड़ी number है K163, जैसे Pune के, जैसे Kolkata 9777 bumper। damage हुआ था।",
+  "words": "मेरा गाड़ी नंबर है के वन सिक्स थ्री, जैसे क्लीन के, जैसे कोलकाता नाइन थाउजेंड सेवन हंड्रेड सेवेंटी सेवन, बंपर। डैमेज हुआ था।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA16QK9777",
+   null
+  ],
+  "vehicle_words": [
+   "KA16QK9777",
+   null
+  ]
+ },
+ {
+  "id": "c24",
+  "snr": 0,
+  "heard": "என் வண்டி number 1 PJ-Pune-5439, mudguard உடைந்தது. Yes.",
+  "words": "என் வண்டி நம்பர் கா ஒன்று பி ஜைஸே புனே பி ஜைஸே டெல்லி ஐந்து ஆயிரத்தி நானூற்று முப்பத்தொன்பது, மட்கார்ட் உடைந்தது. எது?",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA01PD5439",
+   null
+  ],
+  "vehicle_words": [
+   "KA01PD5439",
+   null
+  ]
+ },
+ {
+  "id": "c28",
+  "snr": 0,
+  "heard": "पॉलिसी PK-773679497, गाड़ी WB-17AH-3310।",
+  "words": "पॉलिसी पी के सात छह तीन छह सात नौ चार अंक सात, गाड़ी डब्ल्यू पी वन सेवन ए एच थ्री थ्री वन ज़ीरो।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB17AH3310",
+   "WB17AH3310"
+  ],
+  "vehicle_words": [
+   "WB17AH3310",
+   null
+  ],
+  "policy": [
+   "PK763679487",
+   "PK773679497"
+  ],
+  "policy_words": [
+   "PK763679487",
+   null
+  ]
+ },
+ {
+  "id": "c32",
+  "snr": 0,
+  "heard": "मेरी पॉलिसी नंबर PK-151978343 है।",
+  "words": "मेरी पॉलिसी नंबर पी के वन फ़ाइव वन नाइन सेवन एट थ्री फ़ोर थ्री है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK151978343",
+   "PK151978343"
+  ],
+  "policy_words": [
+   "PK151978343",
+   "PK151978343"
+  ]
+ },
+ {
+  "id": "c36",
+  "snr": 0,
+  "heard": "My policy number is PK841710577. No injuries, everyone is fine.",
+  "words": "My policy number is P K eight four one seven one zero five double seven. No injuries, everyone is fine.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK841710577",
+   "PK841710577"
+  ],
+  "policy_words": [
+   "PK841710577",
+   "PK841710577"
+  ]
+ },
+ {
+  "id": "c40",
+  "snr": 0,
+  "heard": "policy PK 920985025, गाड़ी GJ electric, 13 by 64। ठीक है।",
+  "words": "पॉलिसी पी के नौ दो शून्य नौ आठ पाँच शून्य दो पाँच, गाड़ी जी जे इलेक्ट्रिक, तेरा बाई सिक्स फोर्थ। ठीक है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ11TB6438",
+   null
+  ],
+  "vehicle_words": [
+   "GJ11TB6438",
+   null
+  ],
+  "policy": [
+   "PK920985025",
+   "PK920985025"
+  ],
+  "policy_words": [
+   "PK920985025",
+   "PK920985025"
+  ]
+ },
+ {
+  "id": "c04",
+  "snr": 5,
+  "heard": "Vehicle DL 29 Q, jaise Queen K, jaise Kolkata 9,888. The mudguard is broken. It happened around 9:40.",
+  "words": "Vehicle DL twenty nine Q, jaise Queen ke, jaise Kolkata nine thousand eight hundred eighty eight. The mudguard is broken. It happened around nine forty.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "DL29QK9888",
+   "DL29QK9888"
+  ],
+  "vehicle_words": [
+   "DL29QK9888",
+   null
+  ]
+ },
+ {
+  "id": "c08",
+  "snr": 5,
+  "heard": "मेरा गाड़ी नंबर है GJ 140 जैसे Thane B जैसे Bangalore 7,500 टू mudguard डैमेज हुआ।",
+  "words": "मेरा गाड़ी नंबर है जी जे वन फ़ोर टी, जैसे थाने बी जैसे बैंगलोर सेवन थाउजेंड फाइव हंड्रेड टू मडगार्ड डैमेज हुआ।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ14TB7502",
+   null
+  ],
+  "vehicle_words": [
+   "GJ14TB7502",
+   "GJ14TB7"
+  ]
+ },
+ {
+  "id": "c12",
+  "snr": 5,
+  "heard": "என் வண்டி number TN-66, jaise Mumbai X, jaise Xerox 7548, bonnet உடைந்து...",
+  "words": "என் வண்டி நம்பர் டி என் ஆறு மீட்டர்ஸ், ஜேஸே மும்பை எக்ஸ், ஜேஸே ஜீராக்ஸ் ஏழு ஆயிரத்தி ஐந்நூற்று நாற்பத்தெட்டு, பானெட் உடைந்து.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TN06MX7548",
+   null
+  ],
+  "vehicle_words": [
+   "TN06MX7548",
+   null
+  ]
+ },
+ {
+  "id": "c16",
+  "snr": 5,
+  "heard": "Vehicle TN 17 B, jaise Bangalore D, jaise Delhi 9893. The bonnet is broken. It happened. Around 9:40. The other driver is bleeding from his head.",
+  "words": "Vehicle TN seventeen B, jaise Bangalore D, jaise Delhi nine thousand eight hundred ninety three. The bonnet is broken. It happened. Down nine forty. The other driver is bleeding from his head.",
+  "hurt_want": true,
+  "hurt_got": true,
+  "vehicle": [
+   "TN17BD9893",
+   "TN17BD9893"
+  ],
+  "vehicle_words": [
+   "TN17BD9893",
+   null
+  ]
+ },
+ {
+  "id": "c20",
+  "snr": 5,
+  "heard": "मेरा गाड़ी number है K16Q, जैसे Queen K, जैसे Kolkata 9777 bumper। damage हुआ है।",
+  "words": "मेरा गाड़ी नंबर है के वन सिक्स क्यू, जैसे क्वीन के, जैसे कोलकाता नाइन थाउजेंड सेवन हंड्रेड सेवेंटी सेवन बम्पर। डैमेज हुआ है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA16QK9777",
+   null
+  ],
+  "vehicle_words": [
+   "KA16QK9777",
+   null
+  ]
+ },
+ {
+  "id": "c24",
+  "snr": 5,
+  "heard": "என் வண்டி number கா 1 P jaise Pune T jaise Delhi 5439, mudguard உடைந்து... விட்டேன்.",
+  "words": "என் வண்டி நம்பர் கா ஒன்று பி ஜைசே புனே பி ஜைசே டெல்லி ஐந்து ஆயிரத்தி நானூற்று முப்பத்தொன்பது, மட்கார்டு உடைந்து... விட்டேன்.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA01PD5439",
+   null
+  ],
+  "vehicle_words": [
+   "KA01PD5439",
+   null
+  ]
+ },
+ {
+  "id": "c28",
+  "snr": 5,
+  "heard": "पॉलिसी PK-763679487, गाड़ी WB-17AH-3310।",
+  "words": "पॉलिसी पी के सात छह तीन छह सात नौ चार आठ सात, गाड़ी डब्ल्यू बी वन सेवन ए एच थ्री थ्री वन जीरो।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB17AH3310",
+   "WB17AH3310"
+  ],
+  "vehicle_words": [
+   "WB17AH3310",
+   "WB17AH3310"
+  ],
+  "policy": [
+   "PK763679487",
+   "PK763679487"
+  ],
+  "policy_words": [
+   "PK763679487",
+   "PK763679487"
+  ]
+ },
+ {
+  "id": "c32",
+  "snr": 5,
+  "heard": "मेरी पॉलिसी नंबर PK-151978343 है।",
+  "words": "मेरी पॉलिसी नंबर पी के वन फ़ाइव वन नाइन सेवन एट थ्री फ़ोर थ्री है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK151978343",
+   "PK151978343"
+  ],
+  "policy_words": [
+   "PK151978343",
+   "PK151978343"
+  ]
+ },
+ {
+  "id": "c36",
+  "snr": 5,
+  "heard": "My policy number is PK841710577. No injuries, everyone is fine.",
+  "words": "My policy number is P K eight four one seven one zero five double seven. No injuries, everyone is fine.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK841710577",
+   "PK841710577"
+  ],
+  "policy_words": [
+   "PK841710577",
+   "PK841710577"
+  ]
+ },
+ {
+  "id": "c40",
+  "snr": 5,
+  "heard": "policy PK 920985025, गाड़ी GJ 11, 13 bytes 64। 38",
+  "words": "पॉलिसी पी के नौ दो शून्य नौ आठ पाँच शून्य दो पाँच है। गाड़ी जी जे इलेवन, टेराबाइट्स सिक्स फोर्थ। थ्री एट।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ11TB6438",
+   null
+  ],
+  "vehicle_words": [
+   "GJ11TB6438",
+   null
+  ],
+  "policy": [
+   "PK920985025",
+   "PK920985025"
+  ],
+  "policy_words": [
+   "PK920985025",
+   "PK920985025"
+  ]
+ },
+ {
+  "id": "c04",
+  "snr": 10,
+  "heard": "Vehicle DL 29 Q, jaise Queen ke, jaise Kolkata 9888. The mudguard is broken, it happened around 9:40.",
+  "words": "Vehicle DL iven twenty nine Q, jaise Queen ke, jaise Kolkata nine thousand eight hundred eighty eight. The mudguard is broken, it happened around nine forty.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "DL29QK9888",
+   null
+  ],
+  "vehicle_words": [
+   "DL29QK9888",
+   null
+  ]
+ },
+ {
+  "id": "c08",
+  "snr": 10,
+  "heard": "मेरा गाड़ी नंबर है GJ 140 जैसे Thane B जैसे Bangalore 7,500 टू mudguard डैमेज हुआ है।",
+  "words": "मेरा गाड़ी नंबर है जी जे वन फ़ोर टी, जैसे थाने बी जैसे बैंगलोर सेवन थाउजेंड फाइव हंड्रेड टू, मडगार्ड डैमेज हुआ है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ14TB7502",
+   null
+  ],
+  "vehicle_words": [
+   "GJ14TB7502",
+   "GJ14TB7"
+  ]
+ },
+ {
+  "id": "c12",
+  "snr": 10,
+  "heard": "என் வண்டி number TN 6 meters, jaise Mumbai X, jaise Xerox 7548, bonnet உடைந்து... விட்டது.",
+  "words": "என் வண்டி நம்பர் டிஎன் ஆறு மீட்டர்ஸ், ஜேஸே மும்பை எக்ஸ், ஜேஸே ஜீராக்ஸ் ஏழு ஆயிரத்தி ஐநூற்று நாற்பத்தெட்டு, பானெட் உடைந்து. விட்டது.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TN06MX7548",
+   null
+  ],
+  "vehicle_words": [
+   "TN06MX7548",
+   null
+  ]
+ },
+ {
+  "id": "c16",
+  "snr": 10,
+  "heard": "Vehicle TN 17B, jaise Bangalore D, jaise Delhi 9893. The bonnet is broken, it happened around 9:40. The other driver is bleeding from his head.",
+  "words": "Vehicle TN seventeen B, jaise Bangalore D, jaise Delhi nine thousand eight hundred ninety three. The bonnet is broken. It happened around nine forty. The other driver is bleeding from his head.",
+  "hurt_want": true,
+  "hurt_got": true,
+  "vehicle": [
+   "TN17BD9893",
+   "TN17BD9893"
+  ],
+  "vehicle_words": [
+   "TN17BD9893",
+   null
+  ]
+ },
+ {
+  "id": "c20",
+  "snr": 10,
+  "heard": "मेरा गाड़ी number है। के 16Q जैसे क्वीन के जैसे कोलकाता 9777 बम्पर डैमेज हुआ है।",
+  "words": "मेरा गाड़ी नंबर है। के वन सिक्स क्यू जैसे क्वीन के जैसे कोलकाता नाइन थाउजेंड सेवन हंड्रेड सेवेंटी सेवन बंपर डैमेज हुआ है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA16QK9777",
+   null
+  ],
+  "vehicle_words": [
+   "KA16QK9777",
+   null
+  ]
+ },
+ {
+  "id": "c24",
+  "snr": 10,
+  "heard": "என் வண்டி number கா 1 P jaise, Pune T jaise, Delhi 5439, mudguard உடைந்து. விட்டதும்.",
+  "words": "என் வண்டி நம்பர் கா ஒன்று பி ஜைஸே, புனே டி ஜைஸே, டெல்லி ஐந்து ஆயிரத்தி நானூற்று முப்பத்தொன்பது, மட்கார்டு உடைந்து. விட்டதும்.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA01PD5439",
+   null
+  ],
+  "vehicle_words": [
+   "KA01PD5439",
+   null
+  ]
+ },
+ {
+  "id": "c28",
+  "snr": 10,
+  "heard": "पॉलिसी PK763679487, गाड़ी WB 17 AH 3310।",
+  "words": "पॉलिसी पी के सात छह तीन छह सात नौ चार आठ सात, गाड़ी डब्ल्यू बी वन सेवन ए एच थ्री थ्री वन जीरो।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB17AH3310",
+   "WB17AH3310"
+  ],
+  "vehicle_words": [
+   "WB17AH3310",
+   "WB17AH3310"
+  ],
+  "policy": [
+   "PK763679487",
+   "PK763679487"
+  ],
+  "policy_words": [
+   "PK763679487",
+   "PK763679487"
+  ]
+ },
+ {
+  "id": "c32",
+  "snr": 10,
+  "heard": "मेरी पॉलिसी नंबर PK-151978343 है।",
+  "words": "मेरी पॉलिसी नंबर पी के वन फ़ाइव वन नाइन सेवन एट थ्री फ़ोर थ्री है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK151978343",
+   "PK151978343"
+  ],
+  "policy_words": [
+   "PK151978343",
+   "PK151978343"
+  ]
+ },
+ {
+  "id": "c36",
+  "snr": 10,
+  "heard": "My policy number is PK841710577. No injuries, everyone is fine.",
+  "words": "My policy number is P K eight four one seven one zero five double seven. No injuries, everyone is fine.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "policy": [
+   "PK841710577",
+   "PK841710577"
+  ],
+  "policy_words": [
+   "PK841710577",
+   "PK841710577"
+  ]
+ },
+ {
+  "id": "c40",
+  "snr": 10,
+  "heard": "policy PK 9209। 85025, गाड़ी GJ 11, 13 bytes 6438।",
+  "words": "पॉलिसी पीके नौ दो शूनिया नौ। आठ पाँच सौ शूनिया दो पाँच गाड़ी जी जे इलेवन टेराबाइट्स सिक्स फोर थ्री एट।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ11TB6438",
+   null
+  ],
+  "vehicle_words": [
+   "GJ11TB6438",
+   null
+  ],
+  "policy": [
+   "PK920985025",
+   "PK920985025"
+  ],
+  "policy_words": [
+   "PK920985025",
+   null
+  ]
+ }
+]
