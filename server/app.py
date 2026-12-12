@@ -6,7 +6,8 @@ Protocol on /ws (JSON text frames, plus binary PCM frames while talking):
   client -> {"type":"resume","claim":{"fields":{...}}}   (after /ws?resume=1)
   client -> {"type":"text","text":"..."}   (typed turn: tests and fallback)
   server -> {"type":"transcript","text":...}
-  server -> {"type":"reply","text","state","fields","match","audio"(base64 wav|null)}
+  server -> {"type":"reply","text","state","fields","match","turn"}   (text at once)
+  server -> {"type":"audio","turn":n,"audio":base64 wav}   (one sentence each, in order)
   server -> {"type":"error","text":...}
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ import base64
 import json
 import os
 import secrets
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -26,14 +28,30 @@ from fastapi.responses import FileResponse
 load_dotenv()
 
 from pakka import budget, gnani  # noqa: E402
-from pakka.claim import Claim  # noqa: E402
+from pakka.claim import COMMON, Claim  # noqa: E402
 from pakka.policy import PolicyBook  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BOOK = PolicyBook.load(ROOT / "data" / "policies.json")
 FILED = ROOT / "data" / "claims.jsonl"
 
-app = FastAPI(title="Pakka")
+
+@asynccontextmanager
+async def ready(app: FastAPI):
+    """Fetch the fixed sentences once, in the background, so even the first is instant."""
+    async def fetch():
+        for line in COMMON:
+            for s in gnani.sentences(line):
+                try:
+                    await gnani.speak(s)
+                except Exception:
+                    return                  # no credits or no network: fetched when needed
+    task = asyncio.create_task(fetch())
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="Pakka", lifespan=ready)
 
 
 @app.get("/")
@@ -58,71 +76,137 @@ def claims(x_surveyor_token: str = Header("")):
     return [json.loads(line) for line in FILED.read_text(encoding="utf-8").splitlines() if line]
 
 
-async def _reply(ws: WebSocket, claim: Claim, text: str) -> None:
-    try:
-        audio = await gnani.speak(text)
-    except Exception:            # no voice is better than no reply: the text still shows
-        audio = None
-    await ws.send_json({"type": "reply", "text": text, "state": claim.state,
-                        "fields": claim.fields, "match": claim.match,
-                        "policy_status": claim.policy_status,
-                        "audio": base64.b64encode(audio).decode() if audio else None})
-    if claim.state == "filed" and not getattr(claim, "saved", False):
-        claim.saved = True
-        FILED.parent.mkdir(exist_ok=True)
-        with FILED.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"),
-                                 **claim.fields, "match": claim.match,
-                                 "policy_status": claim.policy_status}) + "\n")
+class Call:
+    """One phone's connection: its claim, its two hearings, and what is playing."""
 
+    def __init__(self, ws: WebSocket):
+        self.ws = ws
+        self.claim = Claim(BOOK, extra_extract=gnani.evon_extract if gnani.key() else None)
+        self.stt: gnani.TwoHearings | None = None
+        self.turn = 0
+        self.voice: asyncio.Task | None = None
+        self.jobs: set[asyncio.Task] = set()
+        self.lock = asyncio.Lock()          # one change to the claim at a time
 
-async def _turn(ws: WebSocket, claim: Claim, text: str, words: str = "") -> None:
-    await ws.send_json({"type": "transcript", "text": text})
-    reply = await asyncio.to_thread(claim.hear, text, words)   # Evon call is blocking
-    await _reply(ws, claim, reply)
+    def later(self, coro) -> asyncio.Task:
+        task = asyncio.create_task(coro)
+        self.jobs.add(task)
+        task.add_done_callback(self.jobs.discard)
+        return task
+
+    def hush(self) -> None:
+        if self.voice:
+            self.voice.cancel()
+
+    async def reply(self, text: str) -> None:
+        """Text at once; speech follows, one sentence at a time."""
+        self.hush()
+        self.turn += 1
+        claim = self.claim
+        await self.ws.send_json({"type": "reply", "turn": self.turn, "text": text, "state": claim.state,
+                                 "fields": claim.fields, "match": claim.match,
+                                 "policy_status": claim.policy_status, "audio": None})
+        self.voice = self.later(self.say(text, self.turn))
+        if self.stt and not self.listening and not (self.stt.digits.alive and self.stt.words.alive):
+            self.later(self.stt.warm())     # Gnani dropped the line: be ready for the next press
+        if claim.state == "filed" and not getattr(claim, "saved", False):
+            claim.saved = True
+            FILED.parent.mkdir(exist_ok=True)
+            with FILED.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"),
+                                     **claim.fields, "match": claim.match,
+                                     "policy_status": claim.policy_status}) + "\n")
+
+    async def say(self, text: str, turn: int) -> None:
+        # Bought in parallel (spaced to Gnani's limit), sent in order.
+        parts = [self.later(gnani.speak(s)) for s in gnani.sentences(text)]
+        for part in parts:
+            try:
+                audio = await part
+            except asyncio.CancelledError:
+                for p in parts:
+                    p.cancel()
+                raise
+            except Exception:        # no voice is better than no reply: the text shows
+                continue
+            if audio:
+                await self.ws.send_json({"type": "audio", "turn": turn, "audio": base64.b64encode(audio).decode()})
+
+    async def hear(self, text: str, words: str = "") -> None:
+        await self.ws.send_json({"type": "transcript", "text": text})
+        async with self.lock:
+            reply = await asyncio.to_thread(self.claim.hear, text, words)   # may call Evon, which blocks
+            await self.reply(reply)
+        if self.claim.wants_model:
+            self.later(self.second_opinion(text))
+
+    async def second_opinion(self, text: str) -> None:
+        extra = await asyncio.to_thread(self.claim.extra_extract, text)
+        async with self.lock:
+            if urgent := self.claim.late(extra or {}):
+                await self.reply(urgent)
+
+    async def close(self) -> None:
+        for job in list(self.jobs):
+            job.cancel()
+        if self.stt:
+            await self.stt.close()
+
+    async def listen(self, language: str) -> None:
+        self.hush()
+        if not gnani.key():
+            await self.ws.send_json({"type": "error", "text": "Voice needs GNANI_API_KEY in .env on the server. Typed turns still work."})
+            return
+        if not budget.ok():
+            await self.ws.send_json({"type": "error", "text": "Voice has reached today's limit. Typed turns still work."})
+            return
+        if self.stt and self.stt.language != language:
+            self.later(self.stt.close())
+            self.stt = None
+        self.stt = self.stt or gnani.TwoHearings(language)
+        try:
+            await self.stt.begin()
+            self.listening = True
+        except Exception as e:  # handshake refused, network down
+            await self.ws.send_json({"type": "error", "text": f"Speech service unavailable: {type(e).__name__}"})
+
+    listening = False
 
 
 @app.websocket("/ws")
 async def talk(ws: WebSocket):
     await ws.accept()
-    claim = Claim(BOOK, extra_extract=gnani.evon_extract if gnani.key() else None)
+    call = Call(ws)
     if "resume" not in ws.query_params:
-        await _reply(ws, claim, claim.opening())
-    stt: gnani.TwoHearings | None = None
+        await call.reply(call.claim.opening())
+    if gnani.key() and budget.ok():
+        call.stt = gnani.TwoHearings(ws.query_params.get("lang") or "hi-IN")
+        call.later(call.stt.warm())
     try:
         while True:
             msg = await ws.receive()
             if msg["type"] == "websocket.disconnect":
                 break
             if msg.get("bytes") is not None:
-                if stt:
-                    await stt.send(msg["bytes"])
+                if call.listening:
+                    await call.stt.send(msg["bytes"])
                 continue
             data = json.loads(msg.get("text") or "{}")
             kind = data.get("type")
             if kind == "text" and data.get("text"):
-                await _turn(ws, claim, data["text"])
+                await call.hear(data["text"])
             elif kind == "resume":
-                await _reply(ws, claim, claim.resume(data.get("claim") or {}))
+                await call.reply(call.claim.resume(data.get("claim") or {}))
             elif kind == "start":
-                if not gnani.key():
-                    await ws.send_json({"type": "error", "text": "Voice needs GNANI_API_KEY in .env on the server. Typed turns still work."})
-                    continue
-                if not budget.ok():
-                    await ws.send_json({"type": "error", "text": "Voice has reached today's limit. Typed turns still work."})
-                    continue
-                stt = gnani.TwoHearings(data.get("language") or "hi-IN")
-                try:
-                    await stt.open()
-                except Exception as e:  # handshake refused, network down
-                    stt = None
-                    await ws.send_json({"type": "error", "text": f"Speech service unavailable: {type(e).__name__}"})
-            elif kind == "stop" and stt:
-                text, words = await stt.finish()
-                stt = None
+                await call.listen(data.get("language") or "hi-IN")
+            elif kind == "stop" and call.listening:
+                call.listening = False
+                text, words = await call.stt.finish()
                 if text:
-                    await _turn(ws, claim, text, words)
+                    await call.hear(text, words)
                 else:
                     await ws.send_json({"type": "error", "text": "Kuch sunai nahi diya. Button dabakar dobara boliye."})
     except WebSocketDisconnect:
         pass
+    finally:
+        await call.close()
