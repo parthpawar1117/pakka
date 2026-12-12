@@ -112,6 +112,7 @@ function connect(){
     const m=JSON.parse(e.data);
     if(m.type==="transcript") say("c",m.text);
     if(m.type==="error"){status(m.text,true);}
+    if(m.type==="delivered"){status(`Sent to ${m.company}. Your reference: ${m.ref}`)}
     if(m.type==="audio"&&m.turn===turn&&!talking){queue.push(m.audio);if(player.idle){player.idle=false;next()}}
     if(m.type==="reply"){
       hush();turn=m.turn;

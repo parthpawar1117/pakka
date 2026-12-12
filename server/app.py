@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import logging
 import os
 import secrets
 from contextlib import asynccontextmanager
@@ -27,7 +28,8 @@ from fastapi.responses import FileResponse
 
 load_dotenv()
 
-from pakka import budget, gnani  # noqa: E402
+from company import app as company  # noqa: E402
+from pakka import budget, deliver, gnani  # noqa: E402
 from pakka.claim import COMMON, Claim  # noqa: E402
 from pakka.lang import LINES, say  # noqa: E402
 from pakka.policy import PolicyBook  # noqa: E402
@@ -49,8 +51,10 @@ async def fetch(language: str) -> None:
         for s in gnani.sentences(say(line, language)):
             try:
                 await gnani.speak(s, language=language)
-            except Exception:
+            except BaseException as e:
                 _fetched.discard(language)
+                if isinstance(e, asyncio.CancelledError):
+                    raise
                 return                      # no credits or no network: fetched when needed
 
 
@@ -58,11 +62,14 @@ async def fetch(language: str) -> None:
 async def ready(app: FastAPI):
     """Fetch the fixed sentences once, in the background, so even the first is instant."""
     task = asyncio.create_task(fetch("hi-IN"))
+    company.add_samples()
+    logging.getLogger("uvicorn.error").info("Company page: /company/")
     yield
     task.cancel()
 
 
 app = FastAPI(title="Pakka", lifespan=ready)
+app.mount("/company", company.app)
 
 
 @app.get("/")
@@ -97,6 +104,7 @@ class Call:
         self.turn = 0
         self.language = "hi-IN"
         self.last = ""                      # last reply, before translation
+        self.talk: list[list[str]] = []     # as said and shown, for the insurer
         self.voice: asyncio.Task | None = None
         self.jobs: set[asyncio.Task] = set()
         self.lock = asyncio.Lock()          # one change to the claim at a time
@@ -122,6 +130,7 @@ class Call:
         self.turn += 1
         self.last, text = text, say(text, self.language)
         claim = self.claim
+        self.talk.append(["agent", text[:2000]])
         await self.ws.send_json({"type": "reply", "turn": self.turn, "text": text, "state": claim.state,
                                  "fields": claim.fields, "match": claim.match,
                                  "policy_status": claim.policy_status, "audio": None})
@@ -135,6 +144,23 @@ class Call:
                 fh.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"),
                                      **claim.fields, "match": claim.match,
                                      "policy_status": claim.policy_status}) + "\n")
+            ref = deliver.new_ref()
+            deliver.keep({"ref": ref, "filed_at": datetime.now().isoformat(timespec="seconds"),
+                          "language": self.language, "fields": claim.fields, "talk": self.talk[-200:],
+                          "checks": {"policy": claim.policy_status, "match": claim.match, "hearing": claim.hearing}})
+            asyncio.create_task(self.hand_over(ref))        # carries on if the phone hangs up
+
+    async def hand_over(self, ref: str) -> None:
+        port = (self.ws.scope.get("server") or ("", 8000))[1]
+        for wait in (0, 3, 10, 30, 120, 600):
+            await asyncio.sleep(wait)
+            got = dict(await deliver.flush(f"http://127.0.0.1:{port}/company"))
+            if ref in got or ref not in {c["ref"] for c in deliver.waiting()}:
+                try:
+                    await self.ws.send_json({"type": "delivered", "ref": ref, "company": got.get(ref, company.NAME)})
+                except Exception:
+                    pass                    # the caller has gone; the claim has arrived
+                return
 
     async def say(self, text: str, turn: int) -> None:
         # Bought in parallel (spaced to Gnani's limit), sent in order.
@@ -152,6 +178,7 @@ class Call:
                 await self.ws.send_json({"type": "audio", "turn": turn, "audio": base64.b64encode(audio).decode()})
 
     async def hear(self, text: str, words: str = "") -> None:
+        self.talk.append(["caller", text[:2000]])
         await self.ws.send_json({"type": "transcript", "text": text})
         async with self.lock:
             reply = await asyncio.to_thread(self.claim.hear, text, words)   # may call Evon, which blocks

@@ -116,6 +116,7 @@ class Claim:
         self.policy_status: str | None = None      # verified | unverified
         self._bad_policies: list[str] = []
         self._words = ""
+        self.hearing = "typed"                     # how sure the plate was, for the surveyor
         self.wants_model = False
         self.book = book
         self.extra_extract = extra_extract
@@ -245,6 +246,9 @@ class Claim:
         plate = self._plate_in(text, policy or f["policy"])
         if plate:
             f["vehicle"] = plate
+            if self._words:
+                same = extract_plate(self._words) == extract_plate(text)
+                self.hearing = "both hearings agreed" if same else "hearings differed, read back to the caller"
         if not policy and asked == "policy" and not plate:
             policy = extract_other_id(text)
         self._absorb(text)
@@ -424,6 +428,7 @@ class Claim:
     def _vehicle_changed(self, plate: str) -> str:
         f = self.fields
         f["vehicle"] = plate
+        self.hearing = "corrected by the caller"
         note = ""
         if f["policy"]:
             self.match = self.book.cross_match(f["policy"], plate)
