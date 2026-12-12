@@ -72,3 +72,29 @@ def test_claim_stays_paused_until_112_is_called(said):
 def test_claim_continues_once_112_is_called(said):
     c, reply = call("haan", said)
     assert c.state == "collecting" and c.fields["injury"] is True and "policy number" in reply
+
+
+# ── found by probing ───────────────────────────────────────────────────
+@pytest.mark.parametrize("said, want", [
+    ("मुझे चोट नहीं लगी पर मेरे दोस्त को लगी है", "hurt"),
+    ("mujhe chot nahi lagi lekin mere dost ko lagi hai", "hurt"),
+    ("I am not hurt but my friend is", "hurt"),
+    ("I am not hurt but the car is broken", "none"), ("not hurt, but my friend is fine", "none"),
+    ("chot nahi lagi par gaadi toot gayi", "none"), ("मुझे चोट नहीं लगी पर उसे भी नहीं लगी", "none"),
+])
+def test_one_person_safe_another_hurt(said, want):
+    assert injury_status(said) == want
+
+
+def test_asking_whether_to_continue_is_not_calling_112():
+    assert call("haan", "kya main continue karun?")[0].state == "paused_injury"
+
+
+def test_zero_in_devanagari():
+    c, _ = call("नहीं", "गाड़ी नंबर के ए जीरो पांच एम के चार तीन दो एक")
+    assert c.fields["vehicle"] == "KA05MK4321"
+
+
+def test_place_drops_the_words_before_it():
+    c, _ = call("nahi", "KA 05 MK 4321", "It happened at MG Road signal")
+    assert c.fields["location"] == "MG Road signal"
