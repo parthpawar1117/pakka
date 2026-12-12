@@ -1,0 +1,514 @@
+[
+ {
+  "id": "f01",
+  "snr": 0,
+  "heard": "गाड़ी का नंबर GJ-11SF9600 है, हेडलाइट टूट गया है।",
+  "words": "गाड़ी का नंबर जी जे वन वन एस एफ नाइन सिक्स ज़ीरो ज़ीरो है, हेडलाइट टूट गया है।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ11SF9600",
+   "GJ11SF9600"
+  ],
+  "vehicle_words": [
+   "GJ11SF9600",
+   "GJ11SF9600"
+  ]
+ },
+ {
+  "id": "f02",
+  "snr": 0,
+  "heard": "It is WB-19061 and the bonnet got damaged.",
+  "words": "It is double B nineteen terabytes two thousand nine hundred sixty one, and the bonnet got damaged.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB19TB2961",
+   "WB19O61"
+  ],
+  "vehicle_words": [
+   "WB19TB2961",
+   null
+  ]
+ },
+ {
+  "id": "f03",
+  "snr": 0,
+  "heard": "हाँ जी, नंबर है KA-12PD6192।",
+  "words": "हाँ जी, नंबर है के ए वन टू पी डी सिक्स वन नाइन टू।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA12PD6192",
+   "KA12PD6192"
+  ],
+  "vehicle_words": [
+   "KA12PD6192",
+   "KA12PD6192"
+  ]
+ },
+ {
+  "id": "f04",
+  "snr": 0,
+  "heard": "My car number is RJ 04MX-1145, hit my truck.",
+  "words": "My car number is R J zero four M X one one four five. Hit my truck.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "RJ04MX1145",
+   "RJ04MX1145"
+  ],
+  "vehicle_words": [
+   "RJ04MX1145",
+   "RJ04MX1145"
+  ]
+ },
+ {
+  "id": "f05",
+  "snr": 0,
+  "heard": "गाड़ी का नंबर KA-29NA-4442 है, हेडलाइट टूट गया।",
+  "words": "गाड़ी का नंबर के एट टू नाइन एन एट ट्रिपल फ़ोर टू है, हेडलाइट टूट गया।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA29MK4442",
+   "KA29NA4442"
+  ],
+  "vehicle_words": [
+   "KA29MK4442",
+   null
+  ]
+ },
+ {
+  "id": "f06",
+  "snr": 0,
+  "heard": "It is OD 30AH 1590, and the bonnet got damaged.",
+  "words": "It is oh dee three zero a h one five nine zero, and the bonnet got damaged.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "OD30AH1590",
+   "OD30AH1590"
+  ],
+  "vehicle_words": [
+   "OD30AH1590",
+   "OD30AH1590"
+  ]
+ },
+ {
+  "id": "f07",
+  "snr": 0,
+  "heard": "हाँ जी, नंबर है GJ02BD1185।",
+  "words": "हाँ जी, नंबर है जी जे ज़ीरो टू बी डी डबल वन एट फ़ाइव।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ02BD1185",
+   "GJ02BD1185"
+  ],
+  "vehicle_words": [
+   "GJ02BD1185",
+   "GJ02BD1185"
+  ]
+ },
+ {
+  "id": "f08",
+  "snr": 0,
+  "heard": "My car number is TS 272K7820. Hit by a tree.",
+  "words": "My car number is T S two seven two K seven eight two zero. Hit by a tree.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TS27QK7820",
+   null
+  ],
+  "vehicle_words": [
+   "TS27QK7820",
+   null
+  ]
+ },
+ {
+  "id": "f09",
+  "snr": 0,
+  "heard": "गाड़ी का नंबर MH11MK4746 है, headlight टूट गया।",
+  "words": "गाड़ी का नंबर एम एच डबल एक एम के चार सात चार छह है, हेडलाइट टूट गया।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "MH11MK4746",
+   "MH11MK4746"
+  ],
+  "vehicle_words": [
+   "MH11MK4746",
+   "MH11MK4746"
+  ]
+ },
+ {
+  "id": "f10",
+  "snr": 0,
+  "heard": "It is MH 01 DT 4127, and the bonnet got damaged.",
+  "words": "It is M H shunya ek D T char ek do saar, and the bonnet got damaged.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "MH01DT4127",
+   "MH01DT4127"
+  ],
+  "vehicle_words": [
+   "MH01DT4127",
+   "MH01DT412"
+  ]
+ },
+ {
+  "id": "f11",
+  "snr": 0,
+  "heard": "हाँ जी, नंबर है 07 AH 228।",
+  "words": "हाँ जी, नंबर है अप शून्य सात ए एच दो डबल आर।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "UP07AH2881",
+   null
+  ],
+  "vehicle_words": [
+   "UP07AH2881",
+   null
+  ]
+ },
+ {
+  "id": "f12",
+  "snr": 0,
+  "heard": "Car number is TS 01 MX 7400. Hit fire truck.",
+  "words": "Car number is TS shunya ek MX saatt char double shunya. Hit fire truck.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TS01MX7400",
+   "TS01MX7400"
+  ],
+  "vehicle_words": [
+   "TS01MX7400",
+   null
+  ]
+ },
+ {
+  "id": "f13",
+  "snr": 0,
+  "heard": "गाड़ी का नंबर GJ 11S, जैसे Surat F, जैसे Faridabad 3590 है। headlight? टूट गया।",
+  "words": "गाड़ी का नंबर जी जे डबल वन एस, जैसे सूरत एफ, जैसे फरीदाबाद थ्री थाउजेंड फाइव हंड्रेड नाइंटी है। हेडलाइट? टूट गया।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ11SF3590",
+   "GJ11SF3590"
+  ],
+  "vehicle_words": [
+   "GJ11SF3590",
+   "GJ11SF3590"
+  ]
+ },
+ {
+  "id": "f14",
+  "snr": 0,
+  "heard": "It is K 30 meters, jaise Mumbai ke, jaise Kolkata 1,150, and the bonnet got damaged.",
+  "words": "It is k thirty meters jaise Mumbai ke, jaise Kolkata one thousand one hundred fifty, and the bonnet got damaged.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA30MK1150",
+   null
+  ],
+  "vehicle_words": [
+   "KA30MK1150",
+   null
+  ]
+ },
+ {
+  "id": "f15",
+  "snr": 0,
+  "heard": "हाँ जी, नंबर है WB 03N, जैसे नागपुर, M जैसे मुंबई, 2414।",
+  "words": "हाँ जी, नंबर है डब्ल्यू पी ज़ीरो थ्री एन, जैसे नागपुर एम जैसे मुंबई टू थाउजेंड फ़ोर हंड्रेड फोर्टीन।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB03NM2414",
+   "WB03NM2414"
+  ],
+  "vehicle_words": [
+   "WB03NM2414",
+   null
+  ]
+ },
+ {
+  "id": "f16",
+  "snr": 0,
+  "heard": "My car number is UP 29D, Jase Delhi T Jase Thane 2324, hit by a truck.",
+  "words": "My car number is U P two nine D, Jase Delhi T Jase Thane two thousand three hundred twenty four, hit by a truck.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "UP29DT2324",
+   null
+  ],
+  "vehicle_words": [
+   "UP29DT2324",
+   null
+  ]
+ },
+ {
+  "id": "f01",
+  "snr": 10,
+  "heard": "गाड़ी का नंबर GJ-11SF9600 है, हेडलाइट टूट गया।",
+  "words": "गाड़ी का नंबर जी जे वन वन एस एफ नाइन सिक्स ज़ीरो ज़ीरो है, हेडलाइट टूट गया।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ11SF9600",
+   "GJ11SF9600"
+  ],
+  "vehicle_words": [
+   "GJ11SF9600",
+   "GJ11SF9600"
+  ]
+ },
+ {
+  "id": "f02",
+  "snr": 10,
+  "heard": "It is WB-1900-61 and the bonnet got damaged.",
+  "words": "It is double bee nineteen terabytes two thousand nine hundred sixty one and the bonnet got damaged.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB19TB2961",
+   "WB19OO61"
+  ],
+  "vehicle_words": [
+   "WB19TB2961",
+   null
+  ]
+ },
+ {
+  "id": "f03",
+  "snr": 10,
+  "heard": "हाँ जी, नंबर है KA-12PD6192।",
+  "words": "हाँ जी, नंबर है के ए वन टू पी डी सिक्स वन नाइन टू।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA12PD6192",
+   "KA12PD6192"
+  ],
+  "vehicle_words": [
+   "KA12PD6192",
+   "KA12PD6192"
+  ]
+ },
+ {
+  "id": "f04",
+  "snr": 10,
+  "heard": "My car number is RJ 04MX-1145 hit by a truck.",
+  "words": "My car number is R J zero four M X one one four five hit by a truck.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "RJ04MX1145",
+   "RJ04MX1145"
+  ],
+  "vehicle_words": [
+   "RJ04MX1145",
+   "RJ04MX1145"
+  ]
+ },
+ {
+  "id": "f05",
+  "snr": 10,
+  "heard": "गाड़ी का नंबर KA-29MK-4442 है, हेडलाइट टूट गया।",
+  "words": "गाड़ी का नंबर के ए टू नाइन एम के ट्रिपल फ़ोर टू है, हेडलाइट टूट गया।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA29MK4442",
+   "KA29MK4442"
+  ],
+  "vehicle_words": [
+   "KA29MK4442",
+   "KA29MK4442"
+  ]
+ },
+ {
+  "id": "f06",
+  "snr": 10,
+  "heard": "It is OD 30AH 1590 and the bonnet got damaged.",
+  "words": "It is oh dee three zero a h one five nine zero and the bonnet got damaged",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "OD30AH1590",
+   "OD30AH1590"
+  ],
+  "vehicle_words": [
+   "OD30AH1590",
+   "OD30AH1590"
+  ]
+ },
+ {
+  "id": "f07",
+  "snr": 10,
+  "heard": "हाँ जी, नंबर है GJ02BD1185।",
+  "words": "हाँ जी, नंबर है जी जे ज़ीरो टू बी डी डबल वन एट फ़ाइव।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ02BD1185",
+   "GJ02BD1185"
+  ],
+  "vehicle_words": [
+   "GJ02BD1185",
+   "GJ02BD1185"
+  ]
+ },
+ {
+  "id": "f08",
+  "snr": 10,
+  "heard": "My car number is TS 27QK 7820, hit by a truck.",
+  "words": "My car number is T S two seven Q K seven eight two zero, hit by a truck.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TS27QK7820",
+   "TS27QK7820"
+  ],
+  "vehicle_words": [
+   "TS27QK7820",
+   "TS27QK7820"
+  ]
+ },
+ {
+  "id": "f09",
+  "snr": 10,
+  "heard": "गाड़ी का नंबर MH11MK4746 है, headlight टूट गया।",
+  "words": "गाड़ी का नंबर एम एच डबल एक एम के चार सात चार छह है, हेडलाइट टूट गया।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "MH11MK4746",
+   "MH11MK4746"
+  ],
+  "vehicle_words": [
+   "MH11MK4746",
+   "MH11MK4746"
+  ]
+ },
+ {
+  "id": "f10",
+  "snr": 10,
+  "heard": "It is MH shunya 1 DT 4827, and the bonnet got damaged.",
+  "words": "It is M H shunya ek D T char ek do saath, and the bonnet got damaged.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "MH01DT4127",
+   "MH01DT4827"
+  ],
+  "vehicle_words": [
+   "MH01DT4127",
+   "MH01DT412"
+  ]
+ },
+ {
+  "id": "f11",
+  "snr": 10,
+  "heard": "हाँ जी, नंबर है 07 AH 2881।",
+  "words": "हाँ जी, नंबर है अप शून्य सात ए एच दो डबल आठ एक।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "UP07AH2881",
+   null
+  ],
+  "vehicle_words": [
+   "UP07AH2881",
+   null
+  ]
+ },
+ {
+  "id": "f12",
+  "snr": 10,
+  "heard": "My car number is TS 01 MX 7400, hit by a truck.",
+  "words": "My car number is T S shunya A K M X ight char double shunya, hit by a truck.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "TS01MX7400",
+   "TS01MX7400"
+  ],
+  "vehicle_words": [
+   "TS01MX7400",
+   null
+  ]
+ },
+ {
+  "id": "f13",
+  "snr": 10,
+  "heard": "गाड़ी का नंबर GJ 11S, जैसे Surat F, जैसे Faridabad 3590 है। हेडलाइट टूट गया।",
+  "words": "गाड़ी का नंबर जी जे डबल वन एस, जैसे सूरत एफ, जैसे फरीदाबाद थ्री थाउजेंड फाइव हंड्रेड नाइंटी है। हेडलाइट टूट गया।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "GJ11SF3590",
+   "GJ11SF3590"
+  ],
+  "vehicle_words": [
+   "GJ11SF3590",
+   "GJ11SF3590"
+  ]
+ },
+ {
+  "id": "f14",
+  "snr": 10,
+  "heard": "It is k 30 meters jaise Mumbai ke, jaise Kolkata 1,150, and the bonnet got damaged.",
+  "words": "It is k thirty meters jaise Mumbai ke, jaise Kolkata one thousand one hundred fifty, and the bonnet got damaged.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "KA30MK1150",
+   null
+  ],
+  "vehicle_words": [
+   "KA30MK1150",
+   null
+  ]
+ },
+ {
+  "id": "f15",
+  "snr": 10,
+  "heard": "हाँ जी, नंबर है WB 03N, जैसे नागपुर, M जैसे मुंबई 2414।",
+  "words": "हाँ जी, नंबर है डब्ल्यू बी ज़ीरो थ्री एन जैसे नागपुर एम जैसे मुंबई टू थाउजेंड फ़ोर हंड्रेड फ़ोर्टीन।",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "WB03NM2414",
+   "WB03NM2414"
+  ],
+  "vehicle_words": [
+   "WB03NM2414",
+   "WB03NM2414"
+  ]
+ },
+ {
+  "id": "f16",
+  "snr": 10,
+  "heard": "My car number is UP 290, Jase Delhi T Jase Thane 2324, hit by a truck.",
+  "words": "My car number is U P two nine D, Jase Delhi T Jase Thane two thousand three hundred twenty four, hit by a truck.",
+  "hurt_want": false,
+  "hurt_got": false,
+  "vehicle": [
+   "UP29DT2324",
+   null
+  ],
+  "vehicle_words": [
+   "UP29DT2324",
+   null
+  ]
+ }
+]
