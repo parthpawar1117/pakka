@@ -50,7 +50,24 @@ LETTERS = {
 }
 LETTERS |= {"जेड": "Z", "डब्लू": "W", "व्ही": "V", "ऐ": "A", "एं": "M"}
 REPEAT = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3}
-CITY_LINK = {"jaise", "jaisa", "as", "for", "जैसे"}
+LIKE = {"jaise", "jaisa", "जैसे", "जेसे"}           # "Q jaise Queen"
+CITY_LINK = LIKE | {"as", "for"}
+# First letters of the words people spell with, in Hindi script.
+SPELLERS = {word: letter for letter, words in {
+    "A": "आगरा", "B": "बैंगलोर बेंगलोर बेंगलुरु", "C": "चेन्नई", "D": "दिल्ली डेल्ही", "E": "इरोड", "F": "फरीदाबाद",
+    "G": "गुजरात गोवा", "H": "हैदराबाद", "I": "इंदौर", "J": "जयपुर", "K": "कोलकाता", "L": "लखनऊ", "M": "मुंबई",
+    "N": "नागपुर", "O": "ओडिशा", "P": "पुणे पुने", "Q": "क्वीन क्वीन्स", "R": "राजकोट रांची", "S": "सूरत",
+    "T": "थाने ठाणे", "V": "वाराणसी", "X": "जेरॉक्स जीराक्स"}.items() for word in words.split()}
+
+# "nine thousand eight hundred ninety three", as the word-for-word hearing writes 9893.
+TEENS = {w: str(10 + i) for row in (
+    "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen",
+    "टेन इलेवन ट्वेल्व थर्टीन फोर्टीन फिफ्टीन सिक्सटीन सेवेंटीन एटीन नाइंटीन") for i, w in enumerate(row.split())}
+TENS = {w: str(2 + i) for row in (
+    "twenty thirty forty fifty sixty seventy eighty ninety",
+    "ट्वेंटी थर्टी फोर्टी फिफ्टी सिक्सटी सेवेंटी एटी नाइंटी") for i, w in enumerate(row.split())}
+THOUSAND = {"thousand", "hazaar", "थाउजेंड", "थाउजैंड", "हजार"}
+HUNDRED = {"hundred", "हंड्रेड"}
 
 # Short everyday words that would otherwise look like letters. Upper case is
 # exempt: STT writes plate letters in capitals.
@@ -62,11 +79,60 @@ _TOKEN = re.compile(r"[A-Za-z]+|[0-9]+|[०-९]+|[ऀ-ॿ]+")
 
 DIGITS = {_fold(k): v for k, v in DIGITS.items()}
 LETTERS = {_fold(k): v for k, v in LETTERS.items()}
+SPELLERS, TEENS, TENS = ({_fold(k): v for k, v in d.items()} for d in (SPELLERS, TEENS, TENS))
+REPEAT = {_fold(k): v for k, v in REPEAT.items()}
+CITY_LINK, LIKE, THOUSAND, HUNDRED = ({_fold(w) for w in d} for d in (CITY_LINK, LIKE, THOUSAND, HUNDRED))
+_COMMA = re.compile(r"(?<![\d,])(\d),(\d)(\d\d)(?![\d,])(?:\s+([^\s\d.,]+))?")     # "7,502", and "7,500 two"
 _JOINED = re.compile(r"(डबल|ट्रिपल)(?=[\u0900-\u0963])")      # "डबलटीन" is "double teen"
 
 
+def _join_comma(m: re.Match) -> str:
+    a, b, rest, word = m.groups()
+    unit = DIGITS.get(_fold(word.lower())) if word and rest == "00" else None
+    return f"{a}{b}0{unit}" if unit else f"{a}{b}{rest}" + (f" {word}" if word else "")
+
+
+def _number(words: list[str], i: int) -> tuple[str, int] | None:
+    """A number said in thousands, hundreds, tens or teens: its digits and the next position."""
+    def at(k, table):
+        return table.get(words[k]) if k < len(words) else None
+
+    def below_100(k):
+        if t := at(k, TEENS):
+            return t, k + 1
+        if t := at(k, TENS):
+            unit = at(k + 1, DIGITS)
+            return (t + unit, k + 2) if unit and unit != "0" else (t + "0", k + 1)
+        return None
+
+    def is_in(k, names):
+        return k < len(words) and words[k] in names
+
+    head, k = "", i
+    if at(k, DIGITS) and is_in(k + 1, THOUSAND):
+        head, k = at(k, DIGITS), k + 2
+    if at(k, DIGITS) and is_in(k + 1, HUNDRED):
+        head, k = head + at(k, DIGITS), k + 2
+    elif head:
+        head += "0"
+    if not head:
+        return below_100(i)
+    if rest := below_100(k):
+        return head + rest[0], rest[1]
+    if unit := at(k, DIGITS):
+        return head + "0" + unit, k + 1
+    return head + "00", k
+
+
+def _spelled_by(word: str) -> str | None:
+    """The letter a spelling word stands for: "Queen" is Q."""
+    if word.isascii() and word.isalpha() and len(word) >= 4:
+        return word[0].upper()
+    return SPELLERS.get(_fold(word))
+
+
 def _tokens(text: str) -> list[str]:
-    text = re.sub("[\u0964\u0965]", " ", to_devanagari(text))
+    text = _COMMA.sub(_join_comma, re.sub("[\u0964\u0965]", " ", to_devanagari(text)))
     return _TOKEN.findall(_JOINED.sub(r"\1 ", text))
 
 
@@ -89,32 +155,47 @@ def _chars_of(tok: str) -> str | None:
 def _items(text: str) -> list[str | None]:
     """One entry per spoken unit: its characters, or None for a non-ID word."""
     toks = _tokens(text)
+    low = [_fold(t.lower()) for t in toks]
     out: list[str | None] = []
     i = 0
     while i < len(toks):
-        low = toks[i].lower()
-        if low in REPEAT and i + 1 < len(toks):
+        if low[i] in REPEAT and i + 1 < len(toks):
             nxt = _chars_of(toks[i + 1])
             if nxt is not None:
-                out.append(nxt * REPEAT[low])
+                out.append(nxt * REPEAT[low[i]])
                 i += 2
                 continue
-        chars = _chars_of(toks[i])
+        if number := _number(low, i):
+            chars, after = number
+        else:
+            chars, after = _chars_of(toks[i]), i + 1
         # City spelling: "K jaise Kolkata", "M for Mumbai", "S as in Surat".
-        if chars and len(chars) == 1 and chars.isalpha() and i + 2 < len(toks) + 1:
-            j = i + 1
-            if j < len(toks) and toks[j].lower() in CITY_LINK:
-                k = j + 1
-                if k < len(toks) and toks[k].lower() == "in":
-                    k += 1
-                if k < len(toks) and _chars_of(toks[k]) is None:
-                    out.append(chars)
+        if after < len(toks) and low[after] in CITY_LINK:
+            k = after + 1
+            if k < len(toks) and low[k] == "in":
+                k += 1
+            if k < len(toks) and _chars_of(toks[k]) is None:
+                letter = _spelled_by(toks[k])
+                if chars and len(chars) == 1 and chars.isalpha():
+                    out.append(letter or chars)     # the word is clearer than the letter
                     i = k + 1
                     continue
-        if chars is None and low == "for":
+                if letter and low[after] in LIKE:
+                    if chars is None:               # "ke jaise Kolkata": the letter was written as a word
+                        out.append(letter)
+                        i = k + 1
+                        continue
+                    if len(chars) == 3 and chars.isdigit():     # "140 jaise Thane" is 14, T
+                        out += [chars[:2], letter]
+                        i = k + 1
+                        continue
+                    out += [chars, None]            # a letter is missing: ask, never guess
+                    i = k + 1
+                    continue
+        if chars is None and low[i] == "for":
             chars = "4"             # "two for three": STT often writes four as "for"
         out.append(chars)
-        i += 1
+        i = after
     return out
 
 
@@ -179,7 +260,10 @@ def extract_plate(text: str) -> str | None:
         key = (score, len(plate), plate)
         if best is None or key[:2] > best[:2]:
             best = key
-    return best[2] if best else None
+    if not best:
+        return None
+    # "TN 6" is TN 06. Delhi really does write one digit (DL 5 C ...).
+    return re.sub(r"^(?!DL)([A-Z]{2})(\d)(?=[A-Z])", r"\g<1>0\2", best[2])
 
 
 def extract_policy(text: str) -> str | None:
