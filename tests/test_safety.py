@@ -1,7 +1,7 @@
 """Injury comes first; the agent never promises approval, amount or fault."""
 import pytest
 
-from pakka.safety import mentions_injury, breaks_no_promise_rule
+from pakka.safety import SAFE_FALLBACK, breaks_no_promise_rule, guard_reply, mentions_injury
 
 
 @pytest.mark.parametrize("text", [
@@ -49,3 +49,9 @@ def test_promises_blocked(reply):
 ])
 def test_normal_replies_pass(reply):
     assert not breaks_no_promise_rule(reply)
+
+
+def test_guard_replaces_promises_with_a_fallback_that_itself_passes():
+    assert guard_reply("Your claim will be approved.") == SAFE_FALLBACK
+    assert not breaks_no_promise_rule(SAFE_FALLBACK)
+    assert guard_reply("Sahi hai?") == "Sahi hai?"
