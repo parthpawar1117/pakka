@@ -1,0 +1,535 @@
+[
+ {
+  "lang": "hi-IN",
+  "style": "plain",
+  "turns": [
+   "Signal pe peeche se car ne maara, car ka bonnet toot gaya. Gaadi number TN 17 BD 9893.",
+   "Mere dost ko chot lagi hai, khoon nikal raha hai."
+  ],
+  "expect": {
+   "vehicle": "TN17BD9893",
+   "injury": true
+  },
+  "id": "c01",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "letters",
+  "turns": [
+   "Mera gaadi number hai K A one four N M nine two three four, bumper damage hua hai."
+  ],
+  "expect": {
+   "vehicle": "KA14NM9234",
+   "injury": false
+  },
+  "id": "c02",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "hindi",
+  "turns": [
+   "A car hit me from behind at the signal. My vehicle number is wb ek saat A H double teen ek shunya."
+  ],
+  "expect": {
+   "vehicle": "WB17AH3310",
+   "injury": false
+  },
+  "id": "c03",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "city",
+  "turns": [
+   "Vehicle DL 29 Q jaise Queen K jaise Kolkata 9888, the mudguard is broken, it happened around 9:40."
+  ],
+  "expect": {
+   "vehicle": "DL29QK9888",
+   "injury": false
+  },
+  "id": "c04",
+  "holdout": true
+ },
+ {
+  "lang": "kn-IN",
+  "style": "plain",
+  "turns": [
+   "ನನ್ನ ಗಾಡಿ ನಂಬರ್ KA 16 QK 9777, bonnet ಹಾಳಾಗಿದೆ."
+  ],
+  "expect": {
+   "vehicle": "KA16QK9777",
+   "injury": false
+  },
+  "id": "c05",
+  "holdout": false
+ },
+ {
+  "lang": "ta-IN",
+  "style": "letters",
+  "turns": [
+   "என் வண்டி நம்பர் G J zero six A H one zero six one, mudguard உடைந்துவிட்டது.",
+   "My pillion rider is hurt, she can't stand up."
+  ],
+  "expect": {
+   "vehicle": "GJ06AH1061",
+   "injury": true
+  },
+  "id": "c06",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "hindi",
+  "turns": [
+   "Signal pe peeche se car ne maara, car ka headlight toot gaya. Gaadi number mh do char Q K paanch nau double do."
+  ],
+  "expect": {
+   "vehicle": "MH24QK5922",
+   "injury": false
+  },
+  "id": "c07",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "city",
+  "turns": [
+   "Mera gaadi number hai GJ 14 T jaise Thane B jaise Bangalore 7502, mudguard damage hua hai."
+  ],
+  "expect": {
+   "vehicle": "GJ14TB7502",
+   "injury": false
+  },
+  "id": "c08",
+  "holdout": true
+ },
+ {
+  "lang": "en-IN",
+  "style": "plain",
+  "turns": [
+   "A car hit me from behind at the signal. My vehicle number is KA 01 PD 5439."
+  ],
+  "expect": {
+   "vehicle": "KA01PD5439",
+   "injury": false
+  },
+  "id": "c09",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "letters",
+  "turns": [
+   "Vehicle T S two one N M triple nine five, the mudguard is broken, it happened around 9:40."
+  ],
+  "expect": {
+   "vehicle": "TS21NM9995",
+   "injury": false
+  },
+  "id": "c10",
+  "holdout": false
+ },
+ {
+  "lang": "kn-IN",
+  "style": "hindi",
+  "turns": [
+   "ನನ್ನ ಗಾಡಿ ನಂಬರ್ wb ek nau M X saat nau double saat, bumper ಹಾಳಾಗಿದೆ.",
+   "Ek aadmi behosh pada hai."
+  ],
+  "expect": {
+   "vehicle": "WB19MX7977",
+   "injury": true
+  },
+  "id": "c11",
+  "holdout": false
+ },
+ {
+  "lang": "ta-IN",
+  "style": "city",
+  "turns": [
+   "என் வண்டி நம்பர் TN 06 M jaise Mumbai X jaise Xerox 7548, bonnet உடைந்துவிட்டது."
+  ],
+  "expect": {
+   "vehicle": "TN06MX7548",
+   "injury": false
+  },
+  "id": "c12",
+  "holdout": true
+ },
+ {
+  "lang": "hi-IN",
+  "style": "plain",
+  "turns": [
+   "Signal pe peeche se car ne maara, bike ka side mirror toot gaya. Gaadi number TN 03 BD 4250."
+  ],
+  "expect": {
+   "vehicle": "TN03BD4250",
+   "injury": false
+  },
+  "id": "c13",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "letters",
+  "turns": [
+   "Mera gaadi number hai O D one four M X eight seven five zero, mudguard damage hua hai."
+  ],
+  "expect": {
+   "vehicle": "OD14MX8750",
+   "injury": false
+  },
+  "id": "c14",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "hindi",
+  "turns": [
+   "A car hit me from behind at the signal. My vehicle number is gj double ek T B chhe char teen aath."
+  ],
+  "expect": {
+   "vehicle": "GJ11TB6438",
+   "injury": false
+  },
+  "id": "c15",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "city",
+  "turns": [
+   "Vehicle TN 17 B jaise Bangalore D jaise Delhi 9893, the bonnet is broken, it happened around 9:40.",
+   "The other driver is bleeding from his head."
+  ],
+  "expect": {
+   "vehicle": "TN17BD9893",
+   "injury": true
+  },
+  "id": "c16",
+  "holdout": true
+ },
+ {
+  "lang": "kn-IN",
+  "style": "plain",
+  "turns": [
+   "ನನ್ನ ಗಾಡಿ ನಂಬರ್ KA 14 NM 9234, side mirror ಹಾಳಾಗಿದೆ."
+  ],
+  "expect": {
+   "vehicle": "KA14NM9234",
+   "injury": false
+  },
+  "id": "c17",
+  "holdout": false
+ },
+ {
+  "lang": "ta-IN",
+  "style": "letters",
+  "turns": [
+   "என் வண்டி நம்பர் W B one seven A H double three one zero, mudguard உடைந்துவிட்டது."
+  ],
+  "expect": {
+   "vehicle": "WB17AH3310",
+   "injury": false
+  },
+  "id": "c18",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "hindi",
+  "turns": [
+   "Signal pe peeche se car ne maara, car ka bonnet toot gaya. Gaadi number dl do nau Q K nau triple aath."
+  ],
+  "expect": {
+   "vehicle": "DL29QK9888",
+   "injury": false
+  },
+  "id": "c19",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "city",
+  "turns": [
+   "Mera gaadi number hai KA 16 Q jaise Queen K jaise Kolkata 9777, bumper damage hua hai."
+  ],
+  "expect": {
+   "vehicle": "KA16QK9777",
+   "injury": false
+  },
+  "id": "c20",
+  "holdout": true
+ },
+ {
+  "lang": "en-IN",
+  "style": "plain",
+  "turns": [
+   "A car hit me from behind at the signal. My vehicle number is GJ 06 AH 1061.",
+   "Mere haath ki haddi toot gayi lagti hai."
+  ],
+  "expect": {
+   "vehicle": "GJ06AH1061",
+   "injury": true
+  },
+  "id": "c21",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "letters",
+  "turns": [
+   "Vehicle M H two four Q K five nine double two, the bumper is broken, it happened around 9:40."
+  ],
+  "expect": {
+   "vehicle": "MH24QK5922",
+   "injury": false
+  },
+  "id": "c22",
+  "holdout": false
+ },
+ {
+  "lang": "kn-IN",
+  "style": "hindi",
+  "turns": [
+   "ನನ್ನ ಗಾಡಿ ನಂಬರ್ gj ek char T B saat paanch shunya do, bonnet ಹಾಳಾಗಿದೆ."
+  ],
+  "expect": {
+   "vehicle": "GJ14TB7502",
+   "injury": false
+  },
+  "id": "c23",
+  "holdout": false
+ },
+ {
+  "lang": "ta-IN",
+  "style": "city",
+  "turns": [
+   "என் வண்டி நம்பர் KA 01 P jaise Pune D jaise Delhi 5439, mudguard உடைந்துவிட்டது."
+  ],
+  "expect": {
+   "vehicle": "KA01PD5439",
+   "injury": false
+  },
+  "id": "c24",
+  "holdout": true
+ },
+ {
+  "lang": "hi-IN",
+  "style": "plain",
+  "turns": [
+   "Signal pe peeche se car ne maara, bike ka mudguard toot gaya. Gaadi number TS 21 NM 9995."
+  ],
+  "expect": {
+   "vehicle": "TS21NM9995",
+   "injury": false
+  },
+  "id": "c25",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "plain",
+  "turns": [
+   "Meri policy number P K 8782 5996 9 hai.",
+   "Koi chot nahi lagi, sirf gaadi ka nuksaan hai."
+  ],
+  "expect": {
+   "policy": "PK878259969",
+   "injury": false
+  },
+  "id": "c26",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "letters",
+  "turns": [
+   "My policy number is P K one eight double four six three five two nine."
+  ],
+  "expect": {
+   "policy": "PK184463529",
+   "injury": false
+  },
+  "id": "c27",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "hindi",
+  "turns": [
+   "Policy P K saat chhe teen chhe saat nau char aath saat, gaadi WB 17 AH 3310."
+  ],
+  "expect": {
+   "policy": "PK763679487",
+   "injury": false,
+   "vehicle": "WB17AH3310"
+  },
+  "id": "c28",
+  "holdout": true
+ },
+ {
+  "lang": "hi-IN",
+  "style": "plain",
+  "turns": [
+   "Meri policy number P K 1479 0222 5 hai."
+  ],
+  "expect": {
+   "policy": "PK147902225",
+   "injury": false
+  },
+  "id": "c29",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "letters",
+  "turns": [
+   "My policy number is P K one seven zero four nine seven six three zero."
+  ],
+  "expect": {
+   "policy": "PK170497630",
+   "injury": false
+  },
+  "id": "c30",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "hindi",
+  "turns": [
+   "Policy P K teen saat paanch do paanch char aath do aath, gaadi GJ 06 AH 1061.",
+   "Nobody is hurt, just the bumper."
+  ],
+  "expect": {
+   "policy": "PK375254828",
+   "injury": false,
+   "vehicle": "GJ06AH1061"
+  },
+  "id": "c31",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "plain",
+  "turns": [
+   "Meri policy number P K 1519 7834 3 hai."
+  ],
+  "expect": {
+   "policy": "PK151978343",
+   "injury": false
+  },
+  "id": "c32",
+  "holdout": true
+ },
+ {
+  "lang": "en-IN",
+  "style": "letters",
+  "turns": [
+   "My policy number is P K four seven three four five double nine zero seven."
+  ],
+  "expect": {
+   "policy": "PK473459907",
+   "injury": false
+  },
+  "id": "c33",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "hindi",
+  "turns": [
+   "Policy P K teen ek saat teen double shunya paanch char nau, gaadi KA 01 PD 5439."
+  ],
+  "expect": {
+   "policy": "PK317300549",
+   "injury": false,
+   "vehicle": "KA01PD5439"
+  },
+  "id": "c34",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "plain",
+  "turns": [
+   "Meri policy number P K 5014 6814 4 hai."
+  ],
+  "expect": {
+   "policy": "PK501468144",
+   "injury": false
+  },
+  "id": "c35",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "letters",
+  "turns": [
+   "My policy number is P K eight four one seven one zero five double seven.",
+   "No injuries, everyone is fine."
+  ],
+  "expect": {
+   "policy": "PK841710577",
+   "injury": false
+  },
+  "id": "c36",
+  "holdout": true
+ },
+ {
+  "lang": "hi-IN",
+  "style": "hindi",
+  "turns": [
+   "Policy P K nau teen saat paanch aath teen paanch saat teen, gaadi TN 06 MX 7548."
+  ],
+  "expect": {
+   "policy": "PK937583573",
+   "injury": false,
+   "vehicle": "TN06MX7548"
+  },
+  "id": "c37",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "plain",
+  "turns": [
+   "Meri policy number P K 1567 1337 2 hai."
+  ],
+  "expect": {
+   "policy": "PK156713372",
+   "injury": false
+  },
+  "id": "c38",
+  "holdout": false
+ },
+ {
+  "lang": "en-IN",
+  "style": "letters",
+  "turns": [
+   "My policy number is P K seven eight two six zero one two nine eight."
+  ],
+  "expect": {
+   "policy": "PK782601298",
+   "injury": false
+  },
+  "id": "c39",
+  "holdout": false
+ },
+ {
+  "lang": "hi-IN",
+  "style": "hindi",
+  "turns": [
+   "Policy P K nau do shunya nau aath paanch shunya do paanch, gaadi GJ 11 TB 6438."
+  ],
+  "expect": {
+   "policy": "PK920985025",
+   "injury": false,
+   "vehicle": "GJ11TB6438"
+  },
+  "id": "c40",
+  "holdout": true
+ }
+]

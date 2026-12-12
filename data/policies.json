@@ -1,0 +1,92 @@
+[
+ {
+  "policy": "PK878259969",
+  "vehicle": "TN17BD9893",
+  "holder": "Asha Test",
+  "type": "car"
+ },
+ {
+  "policy": "PK184463529",
+  "vehicle": "KA14NM9234",
+  "holder": "Ravi Sample",
+  "type": "car"
+ },
+ {
+  "policy": "PK763679487",
+  "vehicle": "WB17AH3310",
+  "holder": "Neha Demo",
+  "type": "car"
+ },
+ {
+  "policy": "PK147902225",
+  "vehicle": "DL29QK9888",
+  "holder": "Kiran Mock",
+  "type": "car"
+ },
+ {
+  "policy": "PK170497630",
+  "vehicle": "KA16QK9777",
+  "holder": "Arjun Synth",
+  "type": "car"
+ },
+ {
+  "policy": "PK375254828",
+  "vehicle": "GJ06AH1061",
+  "holder": "Asha Test",
+  "type": "bike"
+ },
+ {
+  "policy": "PK151978343",
+  "vehicle": "MH24QK5922",
+  "holder": "Ravi Sample",
+  "type": "car"
+ },
+ {
+  "policy": "PK473459907",
+  "vehicle": "GJ14TB7502",
+  "holder": "Neha Demo",
+  "type": "bike"
+ },
+ {
+  "policy": "PK317300549",
+  "vehicle": "KA01PD5439",
+  "holder": "Kiran Mock",
+  "type": "bike"
+ },
+ {
+  "policy": "PK501468144",
+  "vehicle": "TS21NM9995",
+  "holder": "Arjun Synth",
+  "type": "bike"
+ },
+ {
+  "policy": "PK841710577",
+  "vehicle": "WB19MX7977",
+  "holder": "Asha Test",
+  "type": "bike"
+ },
+ {
+  "policy": "PK937583573",
+  "vehicle": "TN06MX7548",
+  "holder": "Ravi Sample",
+  "type": "bike"
+ },
+ {
+  "policy": "PK156713372",
+  "vehicle": "TN03BD4250",
+  "holder": "Neha Demo",
+  "type": "bike"
+ },
+ {
+  "policy": "PK782601298",
+  "vehicle": "OD14MX8750",
+  "holder": "Kiran Mock",
+  "type": "bike"
+ },
+ {
+  "policy": "PK920985025",
+  "vehicle": "GJ11TB6438",
+  "holder": "Arjun Synth",
+  "type": "car"
+ }
+]
