@@ -53,6 +53,18 @@ select{min-height:44px;max-width:190px;padding:4px 8px;border:1px solid var(--ru
 #done{background:var(--go);color:#fff;border-radius:12px;padding:18px;margin-bottom:12px}
 #done p{margin:0}
 #done strong{display:block;font-size:26px;line-height:1.3;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.after{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.after h2{font-size:16px;font-weight:600;margin:0 0 6px}
+.after p{margin:0;color:var(--mut)}
+#who strong{display:block;font-size:22px;line-height:1.3;color:var(--ink)}
+#who a{display:inline-flex;align-items:center;min-height:44px;color:var(--go-ink);font-weight:600;font-variant-numeric:tabular-nums}
+#shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+#shots label{display:grid;place-items:center;text-align:center;aspect-ratio:4/3;padding:6px;border:2px dashed var(--mut);border-radius:8px;font-size:15px;line-height:1.2;font-weight:500;cursor:pointer;background-size:cover;background-position:center}
+#shots label:focus-within{outline:3px solid var(--go-ink);outline-offset:2px}
+#shots label.sent{border-style:solid;border-color:var(--go-ink)}
+#shots label.sent span{align-self:end;background:var(--go);color:#fff;border-radius:6px;padding:2px 8px;font-size:14px}
+#shots input{position:absolute;width:1px;height:1px;opacity:0}
+#sample{min-height:44px;padding:0;border:0;background:none;color:var(--go-ink);font-weight:600;text-decoration:underline;cursor:pointer}
 details{margin-top:10px}
 summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--mut);list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -115,6 +127,10 @@ details[open] summary::after{transform:rotate(225deg)}
 </section>
 <div id="scroll">
 <div id="done" role="status" hidden><p>Claim filed. Your reference number</p><strong id="ref">Sending…</strong><p id="to"></p></div>
+<section id="who" class="after" aria-live="polite" hidden></section>
+<section id="photos" class="after" hidden><h2>Add photos for the surveyor</h2><p>Demo: sample pictures only. No real vehicles, number plates or faces.</p>
+<div id="shots"><label><input type="file" accept="image/*" data-kind="plate"><span>Number plate</span></label><label><input type="file" accept="image/*" data-kind="damage"><span>Damage</span></label><label><input type="file" accept="image/*" data-kind="vehicle"><span>Whole vehicle</span></label></div>
+<button id="sample" type="button">Use sample pictures</button><p id="shotmsg" role="status"></p></section>
 <section id="claim" aria-label="Your claim"><h2>Your claim <span id="count"></span></h2><div id="ids"></div><dl id="fields"></dl></section>
 <details><summary>Conversation</summary><div id="log"></div></details>
 <details><summary>Demo policies to read aloud</summary><ul id="cards"></ul></details>
@@ -138,7 +154,7 @@ const $=id=>document.getElementById(id);
 const LABEL={injury:"Anyone hurt",location:"Place",date:"Date",time:"Time",damage:"Damage",third_party:"Other vehicle"};
 const HINT={ready:"Hold to talk",listening:"Listening. Let go when you finish",thinking:"Thinking…",speaking:"Speaking. Hold to interrupt",offline:"Connecting…"};
 const STORE="pakka.lastClaim";
-let ws,fields={},match=null,state="",polOk=null,ctx,node,stream,held=false,talking=false,turn=0,queue=[],player=new Audio();
+let ws,fields={},match=null,state="",polOk=null,ctx,node,stream,held=false,talking=false,turn=0,queue=[],player=new Audio(),done=null;
 function mode(m,text,err){document.body.dataset.mode=m;$("status").textContent=text||HINT[m];$("status").className=err?"err":"";if(m!=="listening")$("talk").style.setProperty("--lvl",0)}
 const rest=()=>{if(!talking&&ws.readyState===1&&document.body.dataset.mode==="speaking")mode("ready")};
 function next(){const a=queue.shift();if(a){if(!talking)mode("speaking");player.src="data:audio/wav;base64,"+a;player.play().catch(()=>{player.idle=true;rest()})}else{player.idle=true;rest()}}
@@ -172,27 +188,61 @@ function say(who,text){const p=document.createElement("p");p.className=who;p.tex
 
 function connect(){
   const open=state!=="filed"&&Object.values(fields).some(has);
-  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws?lang="+$("lang").value+(open?"&resume=1":""));
-  ws.onopen=()=>{if(open)ws.send(JSON.stringify({type:"resume",claim:{fields}}));mode("ready")};
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws?lang="+$("lang").value+(open||done?"&resume=1":""));
+  ws.onopen=()=>{if(done)ws.send(JSON.stringify({type:"track",ref:done.ref,key:done.key,emp:done.emp}));else if(open)ws.send(JSON.stringify({type:"resume",claim:{fields}}));mode("ready")};
   ws.onclose=()=>{talking=false;mode("offline","No connection. Your claim is saved on this phone. Reconnecting…",true);setTimeout(connect,2000)};
   ws.onmessage=e=>{
     const m=JSON.parse(e.data);
     if(m.type==="transcript"){say("c",m.text);$("heard").hidden=false;$("heard").textContent="You said: "+m.text}
     if(m.type==="error"&&!talking) mode("ready",m.text,true);
-    if(m.type==="delivered"){$("ref").textContent=m.ref;$("to").textContent="Received by "+m.company+"."}
+    if(m.type==="delivered"){$("ref").textContent=m.ref;$("to").textContent="Received by "+m.company+".";done={ref:m.ref,key:m.key,emp:""};$("photos").hidden=false}
+    if(m.type==="surveyor"&&done){
+      const s=m.surveyor;done.emp=s.emp;$("who").hidden=false;$("q").textContent=m.text;
+      $("who").innerHTML=`<h2>Your surveyor</h2><strong>${esc(s.name)}</strong><p>Employee ${esc(s.emp)}, ${esc(s.city)}</p><a href="tel:${esc(s.phone.replace(/\s/g,""))}">${esc(s.phone)}</a><p>${esc(s.email)}</p>`;
+      $("scroll").scrollTop=0;
+    }
     if(m.type==="audio"&&m.turn===turn&&!talking){queue.push(m.audio);if(player.idle){player.idle=false;next()}}
     if(m.type==="reply"){
       hush();turn=m.turn;
       const prev=fields;fields=m.fields;match=m.match;state=m.state;polOk=m.policy_status;render(prev);say("a",m.text);
       $("q").textContent=m.text;$("q").classList.toggle("long",m.text.length>110);
       $("hurt").hidden=m.state!=="paused_injury";
-      $("done").hidden=m.state!=="filed";
+      $("done").hidden=m.state!=="filed";if(m.state!=="filed"){done=null;$("who").hidden=$("photos").hidden=true}
       if(m.state==="filed"||m.state==="final_readback")$("scroll").scrollTop=0;
       if(!talking)mode("ready");
       try{localStorage.setItem(STORE,JSON.stringify({fields,match,state,at:Date.now()}))}catch{}
     }
   };
 }
+
+// Photos: redrawn small on the phone, which also drops the hidden location data.
+async function send(kind,source){
+  const k=Math.min(1,1280/Math.max(source.width,source.height)),cv=document.createElement("canvas");
+  cv.width=source.width*k;cv.height=source.height*k;cv.getContext("2d").drawImage(source,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.8));
+  const r=await fetch(`/api/photos/${done.ref}/${kind}`,{method:"POST",headers:{"X-Claim-Key":done.key,"Content-Type":"image/jpeg"},body:blob});
+  if(!r.ok) throw new Error(r.status);
+  const box=document.querySelector(`[data-kind=${kind}]`).parentNode;
+  box.classList.add("sent");box.style.backgroundImage=`url(${URL.createObjectURL(blob)})`;box.querySelector("span").textContent="Sent";
+}
+async function shots(jobs){
+  $("shotmsg").textContent="Sending…";
+  try{for(const[kind,get]of jobs)await send(kind,await get());$("shotmsg").textContent="The surveyor can see your photos."}
+  catch{$("shotmsg").textContent="A photo was not sent. Try again."}
+}
+$("shots").onchange=e=>{const f=e.target.files[0];if(f&&done)shots([[e.target.dataset.kind,()=>createImageBitmap(f)]]);e.target.value=""};
+function drawing(kind){
+  const cv=document.createElement("canvas");cv.width=960;cv.height=720;const g=cv.getContext("2d");
+  const box=(c,x,y,w,h,r)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r||0);g.fill()},dot=(c,x,y,r)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  const plate=(x,y,w)=>{const h=w*.22;box("#15191b",x-5,y-5,w+10,h+10,10);box("#fff",x,y,w,h,6);box("#1546a0",x,y,w*.07,h,6);g.fillStyle="#15191b";g.font=`700 ${h*.62}px Mukta,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(fmtPlate(fields.vehicle||""),x+w*.535,y+h*.56,w*.86)};
+  const crack=(x,y)=>{g.strokeStyle="#20262a";g.lineWidth=7;g.beginPath();[[0,0],[50,38],[28,84],[92,120],[70,176]].forEach(([a,b],i)=>g[i?"lineTo":"moveTo"](x+a,y+b));g.stroke()};
+  if(kind==="vehicle"){box("#c9d6dc",0,0,960,470);box("#59636a",0,470,960,250);box("#2f6f9f",250,210,430,170,70);box("#dbeaf2",290,235,165,110,24);box("#dbeaf2",475,235,165,110,24);box("#2f6f9f",120,330,720,170,50);dot("#1b1f22",280,505,72);dot("#aab4b9",280,505,34);dot("#1b1f22",680,505,72);dot("#aab4b9",680,505,34);dot("#ffe9a8",815,385,22);crack(760,350)}
+  else{box("#2f6f9f",0,0,960,720);box("#24577d",0,430,960,290);dot("#ffe9a8",110,250,80);dot("#ffe9a8",850,250,80);box("#1b2429",260,170,440,130,20);
+    if(kind==="plate")plate(170,400,620);else{plate(330,520,300);crack(650,360);crack(760,400);crack(560,330)}}
+  g.fillStyle="#fff";g.font="700 34px Mukta,sans-serif";g.textAlign="left";g.textBaseline="top";g.fillText("SAMPLE PICTURE, NOT A REAL VEHICLE",24,20);
+  return cv;
+}
+$("sample").onclick=()=>{if(done)shots(["plate","damage","vehicle"].map(k=>[k,async()=>drawing(k)]))};
 
 const WORKLET=`class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.acc=0;this.sum=0;this.n=0;this.buf=new Int16Array(512);this.i=0}
 process(inp){const ch=inp[0]&&inp[0][0];if(!ch)return true;for(let k=0;k<ch.length;k++){this.sum+=ch[k];this.n++;this.acc+=1;if(this.acc>=this.r){this.acc-=this.r;const v=Math.max(-1,Math.min(1,this.sum/this.n));this.sum=0;this.n=0;this.buf[this.i++]=v*32767;if(this.i===512){this.port.postMessage(this.buf.buffer.slice(0));this.i=0}}}return true}}
