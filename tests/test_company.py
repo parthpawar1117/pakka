@@ -57,7 +57,7 @@ def test_claims_are_closed_to_anyone_without_the_code():
 def test_staff_move_a_claim_along_and_the_steps_are_kept():
     c.post("/company/api/claims", json=CLAIM, headers=KEY)
     url = f"/company/api/claims/{CLAIM['ref']}"
-    assert c.post(url + "/status", json={"status": "Surveyor assigned"}, headers=CODE).status_code == 200
+    assert c.post(url + "/surveyor", json={"emp": "SM-1042"}, headers=CODE).status_code == 200
     assert c.post(url + "/status", json={"status": "Approved"}, headers=CODE).status_code == 422   # never a decision
     one = c.get(url, headers=CODE).json()
     assert one["status"] == "Surveyor assigned" and [h["status"] for h in one["history"]] == ["New", "Surveyor assigned"]
