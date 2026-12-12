@@ -46,6 +46,6 @@ The audio results use synthetic voices and the dev calls we tuned on. Say so whe
 
 ## Open questions
 
-- Anton: is it OK to publish the plate code? `Antxnrx/gujrathack` has no licence.
+- Anton agreed on 12 Dec to the plate code being published. Keep the screenshot of the message.
 - Organisers: do judges read our sample policy numbers or invent their own? Can one project win several tracks?
 - The repo is private. Judges will need access at submission.

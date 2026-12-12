@@ -14,3 +14,7 @@ These files check that a string is a legal Indian registration (state code, RTO 
 ## What was built during HackOdisha 6.0
 
 Everything else: the spoken-number parser and speech confusion handling, the synthetic policy format and its check digit, the policy-to-vehicle cross-match, the claim state machine with read-back and one-field voice corrections, the injury gate and no-promise filter, the Gnani Prisma/Evon/Timbre pipeline, the web client, and the evaluation. The commit history from 12 Dec 2026 is the build log.
+
+## Permission
+
+The source repository has no licence. Anton, its owner, agreed on 12 Dec 2026 that these two files may be used and published in Pakka.
