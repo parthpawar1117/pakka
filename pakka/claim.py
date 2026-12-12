@@ -9,11 +9,14 @@ against each other in the synthetic register before anything is read back.
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Callable
 
 from pakka.policy import PolicyBook, is_valid_policy
-from pakka.safety import guard_reply, mentions_injury
-from pakka.spoken import extract_plate, extract_policy, to_chars
+from pakka.prior.plate_validator import matches_format
+from pakka.safety import guard_reply, injury_status
+from pakka.spoken import FILLER, _chars_of, extract_other_id, extract_plate, extract_policy, to_chars
+from pakka.when import parse_date, parse_time
 
 CITY = {
     "A": "Agra", "B": "Bangalore", "C": "Chennai", "D": "Delhi", "E": "Erode",
@@ -25,7 +28,7 @@ CITY = {
 }
 _WORD = dict(zip("0123456789", "zero one two three four five six seven eight nine".split()))
 
-FIELDS = ["injury", "policy", "vehicle", "time", "location", "damage", "third_party"]
+FIELDS = ["injury", "policy", "vehicle", "date", "time", "location", "damage", "third_party"]
 ASK = {
     "injury": "Sabse pehle: kya kisi ko chot lagi hai?",
     "policy": "Apna policy number boliye.",
@@ -36,13 +39,18 @@ ASK = {
     "third_party": "Kya koi doosri gaadi shaamil thi? Kaunsi?",
 }
 
-_YES = re.compile(r"\b(haan|haa|ha|han|sahi|yes|correct|theek|thik|ok|okay|bilkul)\b|हाँ|हां|सही", re.I)
+_YES = re.compile(r"\b(haan|haa|ha|han|sahi|yes|yeah|correct|theek|thik|ok|okay|bilkul)\b|हाँ|हां|सही", re.I)
 _NO_WORD = re.compile(r"\b(nahi|nahin|nai|no|not|galat|wrong)\b|नहीं", re.I)
-_TIME = re.compile(r"\b(\d{1,2})[:.](\d{2})\b")
+_NOTHING_WRONG = re.compile(r"\b(?:kuch|koi)(?: bhi)? (?:galat|galti) nahi\b|\bnothing(?: is)? wrong\b", re.I)
+_BARE = re.compile(r"^(?:\W|\b(?:nahi|nahin|nai|no|ji|sir|koi|kisi|ko|bhi|bilkul|hai|hua|नहीं|जी)\b)+$", re.I)
+_UNKNOWN = re.compile(r"\b(pata nahi|yaad nahi|don'?t know|not sure)\b", re.I)
 _PARTS = ["mudguard", "bumper", "headlight", "taillight", "side mirror", "mirror", "bonnet",
-          "dikki", "door", "windshield", "indicator", "tyre", "wheel", "handle", "seat"]
-_THIRD = re.compile(r"\b(car|truck|bus|auto|bike|scooter|scooty|tempo|taxi|van)\s+(?:ne|wale ne|hit|rammed|crashed)", re.I)
+          "dikki", "door", "windshield", "indicator", "tyre", "wheel", "handle", "seat", "silencer"]
+_VEHICLE = r"(car|truck|bus|auto|bike|scooter|scooty|tempo|taxi|van|tractor)"
+_THIRD = re.compile(rf"\b{_VEHICLE}\s+(?:ne|wale ne|hit|rammed|crashed)\b", re.I)
+_ANY_VEHICLE = re.compile(rf"\b{_VEHICLE}\b", re.I)
 _NO_THIRD = re.compile(r"\b(koi doosri gaadi nahi|khud gir|no other vehicle|nobody else|akela)\b", re.I)
+_PLACE_SAID = re.compile(r"\b(?:jagah|location|place)\W+(.+?)(?:\s+(?:hai|tha|thi))?\W*$", re.I)
 _PLACE = re.compile(r"((?:[\w-]+\s+){0,3}(?:signal|chowk|circle|road|highway|flyover|junction|toll|market|crossing|bridge))", re.I)
 _RESUME = re.compile(r"\b(call kar (liya|diya)|ho gaya|done|aage badho|continue)\b", re.I)
 
@@ -61,13 +69,34 @@ def say_plate(p: str) -> str:
 
 
 def say_policy(p: str) -> str:
+    if not re.fullmatch(r"PK\d{9}", p):
+        return " ".join(_WORD.get(c, c) for c in p)
     d = p[2:]
     return f"P K, {_say_digits(d[:4])}, {_say_digits(d[4:8])}, {_say_digits(d[8:])}"
 
 
+def needs_model(text: str, asked: str | None) -> bool:
+    """Spend a model call only on turns the rules may not cover.
+
+    IDs, yes/no and bare times never need one. An unclear answer to the injury
+    question, scripts the rules cover thinly, and real sentences always do.
+    """
+    if any("\u0980" <= c <= "\u0dff" for c in text):
+        return True
+    if asked == "injury" and injury_status(text) is None and not (_YES.search(text) or _BARE.match(text)):
+        return True
+    words = [w.strip(".,!?") for w in text.split()]
+    return sum(_chars_of(w) is None and w.lower() not in FILLER for w in words) >= 3
+
+
 class Claim:
     def __init__(self, book: PolicyBook,
-                 extra_extract: Callable[[str], dict] | None = None):
+                 extra_extract: Callable[[str], dict] | None = None,
+                 today: Callable[[], date] = date.today):
+        self.today = today
+        self.asked: str | None = None
+        self.policy_status: str | None = None      # verified | unverified
+        self._bad_policies: list[str] = []
         self.book = book
         self.extra_extract = extra_extract
         self.fields: dict = {f: None for f in FIELDS}
@@ -77,43 +106,96 @@ class Claim:
 
     # ── public ──────────────────────────────────────────────────────────
     def opening(self) -> str:
+        self.asked = "injury"
         return self._say("Namaste, main aapka claim likhunga. " + ASK["injury"])
 
     def hear(self, text: str) -> str:
         self.log.append(("caller", text))
-        self._extra = self.extra_extract(text) if self.extra_extract else {}
-        if mentions_injury(text) or self._extra.get("someone_hurt") is True:
+        use = self.extra_extract and needs_model(text, self.asked)
+        self._extra = (self.extra_extract(text) if use else {}) or {}
+        hurt = injury_status(text)
+        if hurt is None and self.asked == "injury":
+            if re.match(r"^\W*(haan|haa|han|ha|ji haan|yes|yeah|हाँ|हां)(\W|$)", text, re.I):
+                hurt = "hurt"
+            elif _BARE.match(text) or self._extra.get("someone_hurt") is False:
+                hurt = "none"
+        if hurt == "hurt" or self._extra.get("someone_hurt") is True:
             self.fields["injury"] = True
-            self.state = "paused_injury"
+            self.state, self.asked = "paused_injury", None
             return self._say("Pehle 112 par call kijiye. Claim yahin ruka hai. "
                              "112 se baat ho jaye to 'aage badho' boliye.")
         if self.state == "paused_injury":
-            if _RESUME.search(text):
-                self.state = "collecting"
-                return self._say("Theek hai. " + self._next_question())
-            return self._say("Pehle 112 par call kijiye. Baad mein 'aage badho' boliye.")
-        if self.state in ("confirm_vehicle", "final_readback"):
+            if hurt == "none":
+                self.fields["injury"] = False
+            elif not _RESUME.search(text):
+                return self._say("Pehle 112 par call kijiye. Baad mein 'aage badho' boliye.")
+            self.state = "collecting"
+            return self._say("Theek hai. " + self._next_question())
+        if hurt == "none" and self.fields["injury"] is None:
+            self.fields["injury"] = False
+        if self.state == "filed":
+            return self._say("Aapka claim record ho chuka hai. Dhanyavaad.")
+        if self.state in ("confirm_vehicle", "confirm_policy", "final_readback"):
             return self._confirming(text)
         return self._collecting(text)
+
+    def snapshot(self) -> dict:
+        return {"fields": self.fields}
+
+    def resume(self, saved: dict) -> str:
+        """Continue after a dropped connection. The phone's copy is re-checked."""
+        got = (saved or {}).get("fields") or {}
+        for k in FIELDS:
+            v = got.get(k)
+            if isinstance(v, str):
+                v = v[:120]
+            elif isinstance(v, list):
+                v = [str(x)[:60] for x in v[:8]]
+            elif not isinstance(v, bool):
+                v = None
+            self.fields[k] = v
+        f = self.fields
+        f["injury"] = f["injury"] if isinstance(f["injury"], bool) else None
+        f["damage"] = f["damage"] if isinstance(f["damage"], list) else None
+        if not (isinstance(f["vehicle"], str) and matches_format(f["vehicle"])):
+            f["vehicle"] = None
+        if not (isinstance(f["policy"], str) and re.fullmatch(r"[A-Z0-9]{5,16}", f["policy"])):
+            f["policy"] = None
+        if f["policy"]:
+            self.policy_status = "verified" if is_valid_policy(f["policy"]) else "unverified"
+        if f["policy"] and f["vehicle"]:
+            self.match = self.book.cross_match(f["policy"], f["vehicle"])
+        self.state = "collecting"
+        return self._say("Aapka claim yahin se aage badhate hain. " + self._next_question())
 
     # ── collecting ─────────────────────────────────────────────────────
     def _collecting(self, text: str) -> str:
         f = self.fields
-        if f["injury"] is None and _NO_WORD.search(text):
-            f["injury"] = False
+        asked = self.asked
+        before = dict(f)
         prefix = ""
-        policy = extract_policy(text)
-        if policy:
-            if is_valid_policy(policy):
-                f["policy"] = policy
-            else:
-                self._absorb(text)
-                return self._say("Policy number poora nahi mila. Kripya policy number "
-                                 "ek-ek digit karke dobara boliye.")
         plate = extract_plate(text)
         if plate:
             f["vehicle"] = plate
+        policy = extract_policy(text)
+        if not policy and asked == "policy" and not plate:
+            policy = extract_other_id(text)
         self._absorb(text)
+        if policy:
+            if is_valid_policy(policy):
+                f["policy"], self.policy_status = policy, "verified"
+            elif policy in self._bad_policies or len(self._bad_policies) >= 2:
+                # Heard the same way twice: the caller means it. Keep it, marked.
+                f["policy"], self.policy_status = policy, "unverified"
+                prefix = (f"Policy number maine suna: {say_policy(policy)}. "
+                          "Ye verify nahi hua, surveyor isse check karenge. ")
+            else:
+                self._bad_policies.append(policy)
+                self.asked = "policy"
+                return self._say("Policy number check mein sahi nahi baitha. Kripya policy number "
+                                 "ek-ek digit karke dobara boliye.")
+        if f == before and asked:
+            self._raw_answer(asked, text)
         if f["policy"] and f["vehicle"] and self.match is None:
             self.match = self.book.cross_match(f["policy"], f["vehicle"])
             if self.match == "mismatch":
@@ -124,41 +206,56 @@ class Claim:
                 prefix = "Policy aur gaadi number match karte hain. "
         return self._say(prefix + self._next_question())
 
+    def _raw_answer(self, asked: str, text: str) -> None:
+        """A short answer to the question just asked, taken as said."""
+        f, said = self.fields, text.strip(" .,!?")
+        if asked == "third_party":
+            if m := _ANY_VEHICLE.search(text):
+                f[asked] = m.group(1).lower()
+            elif _NO_WORD.search(text):
+                f[asked] = "none"
+        elif asked in ("time", "location", "damage") and _UNKNOWN.search(text):
+            f[asked] = ["not known"] if asked == "damage" else "not known"
+            f["date"] = f["date"] or (self.today().isoformat() if asked == "time" else None)
+        elif asked == "location" and said:
+            f[asked] = said[:120]
+        elif asked == "damage" and said:
+            f[asked] = [re.sub(r"\s+(toot|tut|kharab|damage|is broken|broken).*$", "", said, flags=re.I)[:60]]
+
     def _absorb(self, text: str) -> None:
-        """Free-text fields: Evon if wired in, keyword rules otherwise."""
-        f = self.fields
-        extra = getattr(self, "_extra", {}) or {}
-        m = _TIME.search(text)
-        if m and int(m.group(1)) < 24:
-            f["time"] = f"{int(m.group(1)):02d}:{m.group(2)}"
-        parts = [p for p in _PARTS if re.search(rf"\b{p}\b", text, re.I)]
-        if extra.get("damage"):
-            parts = parts or [extra["damage"]]
+        """Free-text fields: rules first, then whatever the model added."""
+        f, extra = self.fields, self._extra
+        if t := parse_time(text):
+            f["time"] = t
+        if d := parse_date(text, self.today()):
+            f["date"] = d
+        elif t and not f["date"]:
+            f["date"] = self.today().isoformat()      # read back, so it can be corrected
+        parts = self._parts(text) or ([extra["damage"]] if extra.get("damage") else [])
         if parts:
             f["damage"] = sorted(set((f["damage"] or []) + parts))
-        t = _THIRD.search(text)
-        if t:
-            f["third_party"] = t.group(1).lower()
+        if m := _THIRD.search(text):
+            f["third_party"] = m.group(1).lower()
         elif _NO_THIRD.search(text):
             f["third_party"] = "none"
         elif extra.get("third_party"):
             f["third_party"] = extra["third_party"]
-        p = _PLACE.search(text)
-        if p:
-            f["location"] = p.group(1).strip()
-        elif extra.get("location"):
+        if extra.get("location"):
             f["location"] = extra["location"]
-        elif self._asked("location") and not (extract_plate(text) or extract_policy(text)):
-            f["location"] = text.strip()     # an answer to "kahan hua?"
+        elif m := _PLACE.search(text):
+            f["location"] = m.group(1).strip()
 
-    def _asked(self, field: str) -> bool:
-        return bool(self.log) and len(self.log) >= 2 and self.log[-2] == ("agent", ASK[field])
+    @staticmethod
+    def _parts(text: str) -> list[str]:
+        found = [p for p in _PARTS if re.search(rf"\b{p}\b", text, re.I)]
+        return [p for p in found if not (p == "mirror" and "side mirror" in found)]
 
     def _next_question(self) -> str:
         for name in FIELDS:
             if self.fields[name] is None:
-                self.log.append(("agent", ASK[name]))
-                return ASK[name]
+                self.asked = "time" if name == "date" else name
+                return ASK[self.asked]
+        self.asked = None
         self.state = "final_readback"
         return self._readback()
 
@@ -166,33 +263,43 @@ class Claim:
         f = self.fields
         third = "koi nahi" if f["third_party"] == "none" else f["third_party"]
         return (f"Main claim padhkar sunata hoon. Policy: {say_policy(f['policy'])}. "
-                f"Gaadi: {say_plate(f['vehicle'])}. Samay: {f['time']}. Jagah: {f['location']}. "
+                f"Gaadi: {say_plate(f['vehicle'])}. Samay: {f['date']} ko {f['time']}. Jagah: {f['location']}. "
                 f"Nuksaan: {', '.join(f['damage'])}. Doosri gaadi: {third}. "
                 f"Chot: {'haan' if f['injury'] else 'nahi'}. Kya sab sahi hai?")
 
     # ── confirming and correcting ──────────────────────────────────────
     def _confirming(self, text: str) -> str:
-        if _NO_WORD.search(text) or extract_plate(text) or extract_policy(text) or _TIME.search(text):
-            changed = self._correct(text)
-            if changed:
-                return self._say(changed)
-            if _NO_WORD.search(text):
-                return self._say("Kya galat hai? Sirf wahi hissa dobara boliye.")
-        if _YES.search(text):
-            if self.state == "confirm_vehicle":
-                self.state = "collecting"
-                return self._say("Theek hai. " + self._next_question())
-            self.state = "filed"
-            return self._say("Claim record ho gaya. Surveyor aapse jaldi sampark karenge. Dhanyavaad.")
-        return self._say("Kripya 'haan' boliye, ya jo galat hai sirf wahi boliye.")
+        changed = self._correct(text)
+        if changed:
+            return self._say(changed)
+        if _NO_WORD.search(_NOTHING_WRONG.sub(" ", text)):
+            return self._say("Kya galat hai? Sirf wahi hissa dobara boliye.")
+        if not (_YES.search(text) or _NOTHING_WRONG.search(text)):
+            return self._say("Kripya 'haan' boliye, ya jo galat hai sirf wahi boliye.")
+        if self.state == "confirm_vehicle":
+            # The plate is right, so the policy number is the suspect.
+            self.state = "confirm_policy"
+            return self._say(f"Theek hai. Policy number maine suna: {say_policy(self.fields['policy'])}. Kya ye sahi hai?")
+        if self.state == "confirm_policy":
+            self.state = "collecting"
+            return self._say("Theek hai, surveyor dono number check karenge. " + self._next_question())
+        self.state = "filed"
+        return self._say("Claim record ho gaya. Surveyor aapse jaldi sampark karenge. Dhanyavaad.")
 
     def _correct(self, text: str) -> str | None:
         f = self.fields
         body = re.sub(r"^\W*(nahi|nahin|no|galat)\W+", "", text.strip(), flags=re.I)
         m = re.match(r"(.+?)\s+(?:nahi|nahin|not)\b\W*(.+)", body, re.I)
         if m:
+            if (v := _ANY_VEHICLE.search(m.group(2))) and _ANY_VEHICLE.search(m.group(1)):
+                f["third_party"] = v.group(1).lower()
+                return self._after_fix(f"Doosri gaadi ab: {f['third_party']}.")
+            if new_parts := self._parts(m.group(2)):
+                gone = self._parts(m.group(1))
+                f["damage"] = sorted({p for p in f["damage"] or [] if p not in gone} | set(new_parts))
+                return self._after_fix(f"Nuksaan ab: {', '.join(f['damage'])}.")
             old, new = to_chars(m.group(1)), to_chars(m.group(2))
-            if old and new and f["vehicle"] and old in f["vehicle"]:
+            if old and new and f["vehicle"] and "policy" not in text.lower() and old in f["vehicle"]:
                 cand = f["vehicle"].replace(old, new, 1)
                 fixed = extract_plate(cand)
                 if fixed:
@@ -200,8 +307,7 @@ class Claim:
             if old and new and f["policy"] and old in f["policy"]:
                 cand = f["policy"].replace(old, new, 1)
                 if is_valid_policy(cand):
-                    f["policy"] = cand
-                    return self._after_fix(f"Policy ab: {say_policy(cand)}.")
+                    return self._policy_changed(cand)
                 return "Ye policy number check mein sahi nahi baitha. Policy number poora dobara boliye."
         plate = extract_plate(text)
         if plate and plate != f["vehicle"]:
@@ -210,14 +316,25 @@ class Claim:
         if pol and pol != f["policy"]:
             if not is_valid_policy(pol):
                 return "Ye policy number check mein sahi nahi baitha. Ek-ek digit karke dobara boliye."
-            f["policy"] = pol
-            self.match = None
-            return self._after_fix(f"Policy ab: {say_policy(pol)}.")
-        t = _TIME.search(text)
-        if t:
-            f["time"] = f"{int(t.group(1)):02d}:{t.group(2)}"
-            return self._after_fix(f"Samay ab: {f['time']}.")
+            return self._policy_changed(pol)
+        t, d = parse_time(text) or f["time"], parse_date(text, self.today()) or f["date"]
+        if (t, d) != (f["time"], f["date"]):
+            f["time"], f["date"] = t, d
+            return self._after_fix(f"Samay ab: {d} ko {t}.")
+        if m := _PLACE_SAID.search(body):
+            f["location"] = m.group(1).strip()[:120]
+            return self._after_fix(f"Jagah ab: {f['location']}.")
         return None
+
+    def _policy_changed(self, policy: str) -> str:
+        f = self.fields
+        f["policy"], self.policy_status = policy, "verified"
+        head = f"Policy ab: {say_policy(policy)}."
+        if f["vehicle"]:
+            self.match = self.book.cross_match(policy, f["vehicle"])
+            head += {"match": " Ye gaadi number se match karta hai.",
+                     "mismatch": " Ye gaadi number se match nahi karta.", "unknown_policy": ""}[self.match]
+        return self._after_fix(head)
 
     def _vehicle_changed(self, plate: str) -> str:
         f = self.fields
