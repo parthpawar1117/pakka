@@ -92,9 +92,11 @@ async def main():
     ap.add_argument("--snr", default="10")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--holdout", action="store_true")
+    ap.add_argument("--fresh", action="store_true", help="the second unseen set")
     ap.add_argument("--yes", action="store_true")
     a = ap.parse_args()
-    calls = [c for c in json.loads((ROOT / "eval/calls.json").read_text(encoding="utf-8"))
+    a.holdout = a.holdout or a.fresh
+    calls = [c for c in json.loads((ROOT / f"eval/calls{'_fresh' * a.fresh}.json").read_text(encoding="utf-8"))
              if c["holdout"] == a.holdout][:a.limit]
     levels = [int(x) for x in a.snr.split(",")]
     new = sum(len(" ".join(c["turns"])) for c in calls if not (AUDIO / f"{c['id']}.wav").exists())
@@ -122,7 +124,7 @@ async def main():
         rows.append(row)
 
     await asyncio.gather(*(one(c, p, s) for s in levels for c, p in zip(calls, clips)))
-    out = ROOT / "eval" / f"results_{'holdout' if a.holdout else 'dev'}.json"
+    out = ROOT / "eval" / f"results_{'fresh' if a.fresh else 'holdout' if a.holdout else 'dev'}.json"
     if out.exists():                    # keep the other noise levels already paid for
         done = {(r["id"], r["snr"]) for r in rows}
         rows += [r for r in json.loads(out.read_text(encoding="utf-8")) if (r["id"], r["snr"]) not in done]

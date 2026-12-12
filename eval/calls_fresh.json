@@ -1,0 +1,210 @@
+[
+ {
+  "id": "f01",
+  "lang": "hi-IN",
+  "style": "plain",
+  "holdout": true,
+  "turns": [
+   "Gaadi ka number GJ 11 SF 9600 hai, headlight toot gaya."
+  ],
+  "expect": {
+   "vehicle": "GJ11SF9600",
+   "injury": false
+  }
+ },
+ {
+  "id": "f02",
+  "lang": "en-IN",
+  "style": "plain",
+  "holdout": true,
+  "turns": [
+   "It is WB 19 TB 2961, and the bonnet got damaged."
+  ],
+  "expect": {
+   "vehicle": "WB19TB2961",
+   "injury": false
+  }
+ },
+ {
+  "id": "f03",
+  "lang": "hi-IN",
+  "style": "plain",
+  "holdout": true,
+  "turns": [
+   "Haan ji, number hai KA 12 PD 6192."
+  ],
+  "expect": {
+   "vehicle": "KA12PD6192",
+   "injury": false
+  }
+ },
+ {
+  "id": "f04",
+  "lang": "en-IN",
+  "style": "plain",
+  "holdout": true,
+  "turns": [
+   "My car number is RJ 04 MX 1145, hit by a truck."
+  ],
+  "expect": {
+   "vehicle": "RJ04MX1145",
+   "injury": false
+  }
+ },
+ {
+  "id": "f05",
+  "lang": "hi-IN",
+  "style": "letters",
+  "holdout": true,
+  "turns": [
+   "Gaadi ka number K A two nine M K triple four two hai, headlight toot gaya."
+  ],
+  "expect": {
+   "vehicle": "KA29MK4442",
+   "injury": false
+  }
+ },
+ {
+  "id": "f06",
+  "lang": "en-IN",
+  "style": "letters",
+  "holdout": true,
+  "turns": [
+   "It is O D three zero A H one five nine zero, and the bonnet got damaged."
+  ],
+  "expect": {
+   "vehicle": "OD30AH1590",
+   "injury": false
+  }
+ },
+ {
+  "id": "f07",
+  "lang": "hi-IN",
+  "style": "letters",
+  "holdout": true,
+  "turns": [
+   "Haan ji, number hai G J zero two B D double one eight five."
+  ],
+  "expect": {
+   "vehicle": "GJ02BD1185",
+   "injury": false
+  }
+ },
+ {
+  "id": "f08",
+  "lang": "en-IN",
+  "style": "letters",
+  "holdout": true,
+  "turns": [
+   "My car number is T S two seven Q K seven eight two zero, hit by a truck."
+  ],
+  "expect": {
+   "vehicle": "TS27QK7820",
+   "injury": false
+  }
+ },
+ {
+  "id": "f09",
+  "lang": "hi-IN",
+  "style": "hindi",
+  "holdout": true,
+  "turns": [
+   "Gaadi ka number mh double ek M K char saat char chhe hai, headlight toot gaya."
+  ],
+  "expect": {
+   "vehicle": "MH11MK4746",
+   "injury": false
+  }
+ },
+ {
+  "id": "f10",
+  "lang": "en-IN",
+  "style": "hindi",
+  "holdout": true,
+  "turns": [
+   "It is mh shunya ek D T char ek do saat, and the bonnet got damaged."
+  ],
+  "expect": {
+   "vehicle": "MH01DT4127",
+   "injury": false
+  }
+ },
+ {
+  "id": "f11",
+  "lang": "hi-IN",
+  "style": "hindi",
+  "holdout": true,
+  "turns": [
+   "Haan ji, number hai up shunya saat A H do double aath ek."
+  ],
+  "expect": {
+   "vehicle": "UP07AH2881",
+   "injury": false
+  }
+ },
+ {
+  "id": "f12",
+  "lang": "en-IN",
+  "style": "hindi",
+  "holdout": true,
+  "turns": [
+   "My car number is ts shunya ek M X saat char double shunya, hit by a truck."
+  ],
+  "expect": {
+   "vehicle": "TS01MX7400",
+   "injury": false
+  }
+ },
+ {
+  "id": "f13",
+  "lang": "hi-IN",
+  "style": "city",
+  "holdout": true,
+  "turns": [
+   "Gaadi ka number GJ 11 S jaise Surat F jaise Faridabad 3590 hai, headlight toot gaya."
+  ],
+  "expect": {
+   "vehicle": "GJ11SF3590",
+   "injury": false
+  }
+ },
+ {
+  "id": "f14",
+  "lang": "en-IN",
+  "style": "city",
+  "holdout": true,
+  "turns": [
+   "It is KA 30 M jaise Mumbai K jaise Kolkata 1150, and the bonnet got damaged."
+  ],
+  "expect": {
+   "vehicle": "KA30MK1150",
+   "injury": false
+  }
+ },
+ {
+  "id": "f15",
+  "lang": "hi-IN",
+  "style": "city",
+  "holdout": true,
+  "turns": [
+   "Haan ji, number hai WB 03 N jaise Nagpur M jaise Mumbai 2414."
+  ],
+  "expect": {
+   "vehicle": "WB03NM2414",
+   "injury": false
+  }
+ },
+ {
+  "id": "f16",
+  "lang": "en-IN",
+  "style": "city",
+  "holdout": true,
+  "turns": [
+   "My car number is UP 29 D jaise Delhi T jaise Thane 2324, hit by a truck."
+  ],
+  "expect": {
+   "vehicle": "UP29DT2324",
+   "injury": false
+  }
+ }
+]
