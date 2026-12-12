@@ -75,6 +75,12 @@ copy .env.example .env      # add your Gnani key
 
 Without a key the typed box still runs the full conversation.
 
+## Host it
+
+`render.yaml` sets it up on Render: New > Blueprint, pick this repo, and enter `GNANI_API_KEY` and `COMPANY_CODE` when asked. Render's HTTPS address is what lets a phone use its microphone.
+
+The free plan sleeps when idle, so the first visit is slow. Its disk is not kept: a restart clears filed claims and the day's credit count, and only the marked sample claims come back. A paid disk or a hosted database fixes that.
+
 ## Limits
 
 - Pakka replies in ten languages. Its fixed lines were drafted with Evon and corrected by hand, **not yet checked by native speakers**. In a live voice check with synthetic voices, it read the injury answer right in 18 of 18 tries across nine languages, and the plate in 8 of 9. Plate letters are not read from the word-for-word hearing in Tamil script, where P and B share a letter.
