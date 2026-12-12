@@ -82,7 +82,9 @@ async def hear(pcm, lang, fmt):
     for i in range(0, len(raw) - 1023, 1024):
         await s.send(raw[i:i + 1024])
         await asyncio.sleep(0.032)      # real-time cadence, as a phone would
-    return await s.finish()
+    text = await s.finish()
+    await s.close()
+    return text
 
 
 async def main():

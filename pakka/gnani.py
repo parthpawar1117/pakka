@@ -7,10 +7,13 @@ browser never sees it. Endpoints and parameters follow docs.gnani.ai
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
 import json
 import logging
 import os
+import re
+import time
 from pathlib import Path
 
 import httpx
@@ -55,71 +58,128 @@ def stt_headers(language: str = "hi-IN", fmt: str = "transcribe") -> dict[str, s
 
 
 class SttSession:
-    """One push-to-talk turn over the Prisma realtime WebSocket."""
+    """One Prisma realtime WebSocket, kept open between push-to-talk turns.
+
+    Opening takes over a second and closing about one more, so a turn only
+    begins and commits. Gnani drops an idle session; begin() then reopens it.
+    """
 
     def __init__(self, language: str = "hi-IN", fmt: str = "transcribe"):
         self.language, self.fmt = language, fmt
         self.ws = None
+        self.alive = False
+        self._reader: asyncio.Task | None = None
+        self._reset()
+
+    def _reset(self) -> None:
         self.texts: list[str] = []
         self.sent = 0
-        self._reader: asyncio.Task | None = None
-        self._last = asyncio.Event()
+        self._audio: list[bytes] = []      # this turn, until it is understood
+        self._segments = 0                 # speech started but not yet transcribed
+        self._news = asyncio.Event()
 
     async def open(self) -> None:
         import websockets
+        self._reset()
         self.ws = await websockets.connect(f"{WS_BASE}/stt/v3/stream",
                                            additional_headers=stt_headers(self.language, self.fmt),
                                            max_size=2**22)
+        self.alive = True
         self._reader = asyncio.create_task(self._read())
+
+    async def begin(self) -> None:
+        if self.alive:
+            self._reset()
+        else:
+            await self.open()
 
     async def _read(self) -> None:
         try:
-            await self._read_all()
+            async for raw in self.ws:
+                if not isinstance(raw, bytes):
+                    self._on(json.loads(raw))
         except Exception as e:              # closed by the server: keep what was heard
-            logging.getLogger("pakka").warning("Prisma closed: %s", e)
-            self._last.set()
+            logging.getLogger("pakka").info("Prisma closed: %s", e)
+        self.alive = False
+        self._news.set()
 
-    async def _read_all(self) -> None:
-        async for raw in self.ws:
-            if isinstance(raw, bytes):
-                continue
-            msg = json.loads(raw)
-            if msg.get("type") == "transcript" and msg.get("text"):
+    def _on(self, msg: dict) -> None:
+        kind = msg.get("type")
+        if kind == "speech_start":
+            self._segments += 1
+        elif kind == "transcript":
+            self._segments = max(0, self._segments - 1)
+            if msg.get("text"):
                 self.texts.append(msg["text"])
-                self._last.set()
-            elif msg.get("type") == "error":
-                logging.getLogger("pakka").warning("Prisma error: %s", raw[:300])
-                self._last.set()
+        elif kind == "error":
+            logging.getLogger("pakka").warning("Prisma error: %s", str(msg)[:300])
+        else:
+            return
+        self._news.set()
 
     async def send(self, frame: bytes) -> None:
         if self.sent + len(frame) > MAX_TURN_BYTES:
             return                          # a stuck button must not keep spending
         self.sent += len(frame)
-        await self.ws.send(frame)
+        self._audio.append(frame)
+        if self.alive:
+            try:
+                await self.ws.send(frame)
+            except Exception:
+                self.alive = False          # finish() will replay the turn
         if self.sent % 32768 == 0:          # about once a second
             budget.add_audio(32768)
 
-    async def finish(self, quiet: float = 1.0, timeout: float = 8.0) -> str:
-        """Commit the utterance and gather transcripts until the line goes quiet."""
+    async def finish(self, timeout: float = 3.0) -> str:
+        """The turn's text. If Gnani dropped the line or never answered, the
+        kept audio is sent once more on a fresh connection."""
+        text = await self._commit(timeout)
+        if not self._audio or (self.alive and not self._segments):
+            return text
+        audio = self._audio
+        try:
+            self._reader.cancel()
+            await self.open()
+            for frame in audio:
+                await self.ws.send(frame)
+                await asyncio.sleep(0.002)
+            return await self._commit(timeout) or text
+        except Exception as e:
+            logging.getLogger("pakka").warning("Prisma retry failed: %s", e)
+            self.alive = False
+            return text
+
+    async def _commit(self, timeout: float) -> str:
+        """Return the moment every started segment has its text."""
         try:
             await self.ws.send(json.dumps({"type": "commit"}))
         except Exception:
-            return " ".join(t for t in self.texts if t).strip()
+            return self.heard()
         loop = asyncio.get_running_loop()
-        end = loop.time() + timeout
-        got_any = bool(self.texts)         # earlier sentences may be in already
-        while loop.time() < end:
-            self._last.clear()
+        start = loop.time()
+        while self.alive:
+            if self.texts and not self._segments:
+                break
+            # Nothing detected at all: give a very short word a little longer.
+            left = start + (timeout if self._segments else 1.5) - loop.time()
+            if left <= 0:
+                break
+            self._news.clear()
             try:
-                await asyncio.wait_for(self._last.wait(), quiet if got_any else end - loop.time())
-                got_any = True
+                await asyncio.wait_for(self._news.wait(), left)
             except asyncio.TimeoutError:
-                if got_any:
-                    break
-        await self.ws.close()
+                break
+        return self.heard()
+
+    def heard(self) -> str:
+        return " ".join(self.texts).strip()
+
+    async def close(self) -> None:
+        self.alive = False
         if self._reader:
             self._reader.cancel()
-        return " ".join(t for t in self.texts if t).strip()
+        if self.ws:
+            await self.ws.close()
 
 
 class TwoHearings:
@@ -130,32 +190,56 @@ class TwoHearings:
     """
 
     def __init__(self, language: str = "hi-IN"):
+        self.language = language
         self.digits, self.words = SttSession(language), SttSession(language, "verbatim")
+        self._opening = asyncio.Lock()      # warming and a button press may meet
 
-    async def open(self) -> None:
-        first, second = await asyncio.gather(self.digits.open(), self.words.open(), return_exceptions=True)
+    async def begin(self) -> None:
+        async with self._opening:
+            first, _ = await asyncio.gather(self.digits.begin(), self.words.begin(), return_exceptions=True)
         if isinstance(first, BaseException):
             raise first
-        if isinstance(second, BaseException):
-            self.words = None
+
+    async def warm(self) -> None:
+        """Open ahead of time, so the first press does not wait."""
+        try:
+            await self.begin()
+        except Exception:
+            pass                            # the press will try again and report it
 
     async def send(self, frame: bytes) -> None:
-        await self.digits.send(frame)
-        if self.words:
-            try:
-                await self.words.send(frame)
-            except Exception:
-                self.words = None
+        await asyncio.gather(self.digits.send(frame), self.words.send(frame))
 
     async def finish(self) -> tuple[str, str]:
-        if not self.words:
-            return await self.digits.finish(), ""
-        return tuple(await asyncio.gather(self.digits.finish(), self.words.finish()))
+        words = asyncio.create_task(self.words.finish())
+        text = await self.digits.finish()
+        if sum(c.isdecimal() for c in text) < 4:
+            words.add_done_callback(lambda t: t.cancelled() or t.exception())
+            return text, ""                 # no ID in this turn: nothing to check
+        return text, await words
+
+    async def close(self) -> None:
+        await asyncio.gather(self.digits.close(), self.words.close(), return_exceptions=True)
 
 
 def tts_body(text: str, voice: str = "Shivani", language: str = "hi-en") -> dict:
     return {"text": text[:2048], "voice": voice, "model": "timbre-v3.0", "language": language,
             "audio_config": {"sample_rate": 24000, "container": "wav"}}
+
+
+_next_call = 0.0
+
+
+async def _turnstile() -> None:
+    """Gnani allows one request a second: space our calls instead of failing."""
+    global _next_call
+    now = time.monotonic()
+    wait, _next_call = max(0.0, _next_call - now), max(now, _next_call) + 1.05
+    await asyncio.sleep(wait)
+
+
+def sentences(text: str) -> list[str]:
+    return [x for x in re.split(r"(?<=[.?!\u0964])\s+", text.strip()) if x]
 
 
 async def speak(text: str, client: httpx.AsyncClient | None = None) -> bytes | None:
@@ -171,6 +255,7 @@ async def speak(text: str, client: httpx.AsyncClient | None = None) -> bytes | N
     own = client is None
     client = client or httpx.AsyncClient(timeout=20)
     try:
+        await _turnstile()
         r = await client.post(f"{BASE}/api/v1/tts/inference", json=body,
                               headers={"X-API-Key-ID": key()})
         r.raise_for_status()
@@ -207,15 +292,20 @@ EXTRACT_PROMPT = (
 )
 
 
+@functools.lru_cache(maxsize=1)
+def _evon():
+    """One client for the whole run, so its connection stays warm."""
+    from openai import OpenAI
+    return OpenAI(base_url=f"{BASE}/v1", api_key=key(),
+                  default_headers={"X-API-Key-ID": key()}, timeout=5, max_retries=0)
+
+
 def evon_extract(text: str) -> dict:
     """One Evon call per turn. Any failure returns {} and the rules carry on alone."""
     if not key():
         return {}
     try:
-        from openai import OpenAI
-        client = OpenAI(base_url=f"{BASE}/v1", api_key=key(),
-                        default_headers={"X-API-Key-ID": key()}, timeout=8)
-        r = client.chat.completions.create(
+        r = _evon().chat.completions.create(
             model="evon-v3.5",
             messages=[{"role": "system", "content": EXTRACT_PROMPT},
                       {"role": "user", "content": text}],
