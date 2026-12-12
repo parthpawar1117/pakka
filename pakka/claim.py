@@ -29,6 +29,7 @@ CITY = {
 }
 _WORD = dict(zip("0123456789", "zero one two three four five six seven eight nine".split()))
 
+PAUSE = "Pehle 112 par call kijiye. Claim yahin ruka hai. 112 se baat ho jaye to 'aage badho' boliye."
 FIELDS = ["injury", "policy", "vehicle", "date", "time", "location", "damage", "third_party"]
 ASK = {
     "injury": "Sabse pehle: kya kisi ko chot lagi hai?",
@@ -39,6 +40,16 @@ ASK = {
     "damage": "Gaadi ka kaunsa hissa toota ya kharab hua?",
     "third_party": "Kya koi doosri gaadi shaamil thi? Kaunsi?",
 }
+
+# Spoken often and word for word, so their audio is fetched before anyone calls.
+COMMON = ["Namaste, main aapka claim likhunga.", *ASK.values(), PAUSE, "Theek hai.",
+          "Pehle 112 par call kijiye.", "Baad mein 'aage badho' boliye.",
+          "Policy aur gaadi number match karte hain.", "Kya ye sahi hai?", "Kya sab sahi hai?",
+          "Ye is policy se match nahi karta.", "Kya number sahi hai?", "Kya galat hai?",
+          "Sirf wahi hissa dobara boliye.", "Baaki sab wahi hai.", "Kya ab sab sahi hai?",
+          "Policy number check mein sahi nahi baitha.", "Kripya policy number ek-ek digit karke dobara boliye.",
+          "Main claim padhkar sunata hoon.", "Claim record ho gaya.",
+          "Surveyor aapse jaldi sampark karenge.", "Dhanyavaad."]
 
 _YES = re.compile(r"\b(haan|haa|ha|han|sahi|yes|yeah|correct|theek|thik|ok|okay|bilkul)\b|हाँ|हां|सही", re.I)
 _NO_WORD = re.compile(r"\b(nahi|nahin|nai|no|not|galat|wrong)\b|नहीं", re.I)
@@ -104,6 +115,8 @@ class Claim:
         self.asked: str | None = None
         self.policy_status: str | None = None      # verified | unverified
         self._bad_policies: list[str] = []
+        self._words = ""
+        self.wants_model = False
         self.book = book
         self.extra_extract = extra_extract
         self.fields: dict = {f: None for f in FIELDS}
@@ -122,7 +135,10 @@ class Claim:
         self.log.append(("caller", text))
         self._raw, text = text, to_roman(text)      # rules read Roman, the model reads the original
         use = self.extra_extract and needs_model(self._raw, self.asked)
-        self._extra = (self.extra_extract(self._raw) if use else {}) or {}
+        # When the rules understood the turn, reply now and let the model check
+        # it afterwards (see late). Only an unclear turn waits for it.
+        self.wants_model = bool(use) and self._rules_cover(text)
+        self._extra = (self.extra_extract(self._raw) if use and not self.wants_model else {}) or {}
         hurt = injury_status(text)
         if hurt is None and self.asked == "injury":
             if re.match(r"^\W*(haan|haa|han|ha|ji haan|yes|yeah|हाँ|हां)(\W|$)", text, re.I):
@@ -134,8 +150,7 @@ class Claim:
         if not called and (hurt == "hurt" or self._extra.get("someone_hurt") is True):
             self.fields["injury"] = True
             self.state, self.asked = "paused_injury", None
-            return self._say("Pehle 112 par call kijiye. Claim yahin ruka hai. "
-                             "112 se baat ho jaye to 'aage badho' boliye.")
+            return self._say(PAUSE)
         if self.state == "paused_injury":
             if hurt == "none":
                 self.fields["injury"] = False
@@ -150,6 +165,30 @@ class Claim:
         if self.state in ("check_plate", "confirm_vehicle", "confirm_policy", "final_readback"):
             return self._confirming(text)
         return self._collecting(text)
+
+    def _rules_cover(self, text: str) -> bool:
+        if self.state != "collecting" or injury_status(text) == "hurt":
+            return True
+        if self.asked == "injury" and injury_status(text):
+            return True
+        return bool(self.asked in ("location", "damage") or self._plate_in(text, None) or self._policy_in(text)
+                    or parse_time(text) or self._parts(text) or _THIRD.search(text) or _PLACE.search(text)
+                    or (self.asked == "third_party" and (_ANY_VEHICLE.search(text) or _NO_WORD.search(text))))
+
+    def late(self, extra: dict) -> str | None:
+        """The model's view of a turn already answered. It may fill a gap or
+        stop the claim for an injury, never change a field the caller gave."""
+        f = self.fields
+        if self.state == "filed":
+            return None
+        if extra.get("someone_hurt") is True and f["injury"] is not True:
+            f["injury"] = True
+            self.state, self.asked = "paused_injury", None
+            return self._say(PAUSE)
+        for k in ("location", "damage", "third_party"):
+            if f[k] is None and extra.get(k):
+                f[k] = [extra[k]] if k == "damage" else extra[k]
+        return None
 
     def snapshot(self) -> dict:
         return {"fields": self.fields}
