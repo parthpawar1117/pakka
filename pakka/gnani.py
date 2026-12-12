@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -75,7 +76,7 @@ class SttSession:
                 self.texts.append(msg["text"])
                 self._last.set()
             elif msg.get("type") == "error":
-                self.texts.append("")
+                logging.getLogger("pakka").warning("Prisma error: %s", raw[:300])
                 self._last.set()
 
     async def send(self, frame: bytes) -> None:
