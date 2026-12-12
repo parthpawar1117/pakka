@@ -1,7 +1,7 @@
 """Pakka server: browser <-> Gnani relay and the claim conversation.
 
 Protocol on /ws (JSON text frames, plus binary PCM frames while talking):
-  client -> {"type":"start","language":"hi-IN,en-IN"} then 1,024-byte
+  client -> {"type":"start","language":"hi-IN"} then 1,024-byte
             16 kHz s16le mono frames, then {"type":"stop"}
   client -> {"type":"resume","claim":{"fields":{...}}}   (after /ws?resume=1)
   client -> {"type":"text","text":"..."}   (typed turn: tests and fallback)
@@ -76,9 +76,9 @@ async def _reply(ws: WebSocket, claim: Claim, text: str) -> None:
                                  "policy_status": claim.policy_status}) + "\n")
 
 
-async def _turn(ws: WebSocket, claim: Claim, text: str) -> None:
+async def _turn(ws: WebSocket, claim: Claim, text: str, words: str = "") -> None:
     await ws.send_json({"type": "transcript", "text": text})
-    reply = await asyncio.to_thread(claim.hear, text)   # Evon call is blocking
+    reply = await asyncio.to_thread(claim.hear, text, words)   # Evon call is blocking
     await _reply(ws, claim, reply)
 
 
@@ -88,7 +88,7 @@ async def talk(ws: WebSocket):
     claim = Claim(BOOK, extra_extract=gnani.evon_extract if gnani.key() else None)
     if "resume" not in ws.query_params:
         await _reply(ws, claim, claim.opening())
-    stt: gnani.SttSession | None = None
+    stt: gnani.TwoHearings | None = None
     try:
         while True:
             msg = await ws.receive()
@@ -111,17 +111,17 @@ async def talk(ws: WebSocket):
                 if not budget.ok():
                     await ws.send_json({"type": "error", "text": "Voice has reached today's limit. Typed turns still work."})
                     continue
-                stt = gnani.SttSession(data.get("language") or "hi-IN,en-IN")
+                stt = gnani.TwoHearings(data.get("language") or "hi-IN")
                 try:
                     await stt.open()
                 except Exception as e:  # handshake refused, network down
                     stt = None
                     await ws.send_json({"type": "error", "text": f"Speech service unavailable: {type(e).__name__}"})
             elif kind == "stop" and stt:
-                text = await stt.finish()
+                text, words = await stt.finish()
                 stt = None
                 if text:
-                    await _turn(ws, claim, text)
+                    await _turn(ws, claim, text, words)
                 else:
                     await ws.send_json({"type": "error", "text": "Kuch sunai nahi diya. Button dabakar dobara boliye."})
     except WebSocketDisconnect:

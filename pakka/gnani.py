@@ -122,6 +122,37 @@ class SttSession:
         return " ".join(t for t in self.texts if t).strip()
 
 
+class TwoHearings:
+    """The same audio heard twice at once: digits to read, words to check the IDs.
+
+    In our noise test the digit transcript gave a wrong but legal plate 5 times
+    in 22 and the words never did. If the second session fails, one is enough.
+    """
+
+    def __init__(self, language: str = "hi-IN"):
+        self.digits, self.words = SttSession(language), SttSession(language, "verbatim")
+
+    async def open(self) -> None:
+        first, second = await asyncio.gather(self.digits.open(), self.words.open(), return_exceptions=True)
+        if isinstance(first, BaseException):
+            raise first
+        if isinstance(second, BaseException):
+            self.words = None
+
+    async def send(self, frame: bytes) -> None:
+        await self.digits.send(frame)
+        if self.words:
+            try:
+                await self.words.send(frame)
+            except Exception:
+                self.words = None
+
+    async def finish(self) -> tuple[str, str]:
+        if not self.words:
+            return await self.digits.finish(), ""
+        return tuple(await asyncio.gather(self.digits.finish(), self.words.finish()))
+
+
 def tts_body(text: str, voice: str = "Shivani", language: str = "hi-en") -> dict:
     return {"text": text[:2048], "voice": voice, "model": "timbre-v3.0", "language": language,
             "audio_config": {"sample_rate": 24000, "container": "wav"}}

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from pakka.script import to_roman
+from pakka.script import to_devanagari, to_roman
 
 _BODY = r"(?:pair|paon|haath|hath|sar|sir|gardan|kamar|ungli|tang|leg|arm|hand|head|neck)"
 _HURT = re.compile(
@@ -47,7 +47,13 @@ _SOMEONE_ELSE = re.compile(
 
 def injury_status(text: str) -> str | None:
     """``hurt``, ``none`` (said nobody is hurt) or ``None`` (not mentioned)."""
-    text = to_roman(text)
+    other = to_devanagari(text)
+    if other != (text or "") and (found := _status(to_roman(other))):
+        return found                    # Hindi words written in another script
+    return _status(to_roman(text))
+
+
+def _status(text: str) -> str | None:
     if _HURT.search(text) and _DEGREE.search(text):
         return "hurt"
     rest, denied = _NOT_HURT.subn(" ", text)

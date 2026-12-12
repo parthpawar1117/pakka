@@ -57,3 +57,25 @@ def test_ids_in_other_scripts(heard, plate):
 def test_injury_words_in_another_script():
     assert injury_status("ಏಕ ಆದ್ಮಿ ಬಿಹೂಶ್ ಪಡಾ ಹೈ") == "hurt"
     assert injury_status("ಗಾಯ ಆಗಿದೆ") == "hurt"
+
+
+def test_a_plate_only_one_hearing_caught_is_read_back_at_once():
+    c = start()
+    reply = c.hear("number is GJ88TB6438", "number is G J double E T B six R three eight")
+    assert c.state == "check_plate" and "T jaise Thane" in reply
+    assert "kitne baje" not in reply
+    c.hear("nahi, GJ 11 TB 6438")
+    assert c.fields["vehicle"] == "GJ11TB6438" and c.state == "collecting"
+
+
+def test_yes_to_the_early_read_back_moves_on():
+    c = start()
+    c.hear("number is GJ11TB6438", "number is G J")
+    assert "policy number" in c.hear("haan") and c.state == "collecting"
+
+
+def test_no_early_read_back_when_the_policy_confirms_it():
+    c = start()
+    c.hear("policy PK 4417 2291 5")
+    c.hear("WB 17 AH 3310", "kuch aur")
+    assert c.state == "collecting" and c.match == "match"

@@ -17,7 +17,7 @@ koi कोई | kisi किसी कोणालाही कुणालाह
 hai है आहे | hain हैं आहेत | tha था | thi थी | hua हुआ हुई झाली झाला झाले | ho हो | gaya गया | gayi गई गयी
 ne ने | se से | ka का | ki की | mein में | wale वाले | doosri दूसरी | khud खुद | gir गिर | akela अकेला
 pata पता | yaad याद | jagah जगह
-chot चोट चोटें दुखापत | lagi लगी लागली | ghayal घायल जखमी | zakhmi जख्मी | khoon खून रक्त | behosh बेहोश
+chot चोट चोटें दुखापत | lagi लगी लागली | ghayal घायल जखमी | zakhmi जख्मी | khoon खून रक्त | behosh बेहोश बिहोश बिहूश
 haddi हड्डी | dard दर्द | ambulance एंबुलेंस एम्बुलेंस | hosh होश | saans सांस सास | uth उठ | hil हिल
 pair पैर पाय | haath हाथ हात | sar सर सिर | gardan गर्दन | kamar कमर | ungli उंगली | tang टांग
 toot टूट टूटा टूटी | phat फट | kat कट
@@ -37,8 +37,25 @@ signal सिग्नल | chowk चौक | circle सर्कल | road र�
 
 
 def _fold(word: str) -> str:
-    """One spelling for nukta, chandrabindu and composed forms."""
-    return unicodedata.normalize("NFD", word).replace("़", "").replace("ँ", "ं")
+    """One spelling for nukta, chandrabindu, vowel length and a final virama."""
+    return unicodedata.normalize("NFD", word).translate(_SAME).rstrip("\u094d")
+
+
+_SAME = str.maketrans({"\u093c": None, "\u0901": "\u0902", "\u093f": "\u0940", "\u0941": "\u0942",
+                       "\u0946": "\u0947", "\u094a": "\u094b", "\u090e": "\u090f", "\u0912": "\u0913"})
+# Bengali, Gurmukhi, Gujarati, Odia, Telugu, Kannada, Malayalam.
+_SHIFTED = {0x0980, 0x0A00, 0x0A80, 0x0B00, 0x0C00, 0x0C80, 0x0D00}
+
+
+def to_devanagari(text: str) -> str:
+    """Letters of the other Indian scripts as their Devanagari counterparts.
+
+    Unicode lays these blocks out in the same order, so a shift is enough and
+    one word list can read the same spoken letter in any of them. Tamil is
+    left alone: it writes B and P, or D and T, with one letter, which is not
+    safe for a plate.
+    """
+    return "".join(chr(0x0900 + (ord(c) & 0x7F)) if ord(c) & ~0x7F in _SHIFTED else c for c in text or "")
 
 
 _MAP: dict[str, str] = {}

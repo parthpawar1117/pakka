@@ -13,7 +13,7 @@ import re
 
 from pakka.prior import plate_validator as pv
 from pakka.prior import rto
-from pakka.script import _fold
+from pakka.script import _fold, to_devanagari
 
 DIGITS = {
     "zero": "0", "shunya": "0", "sunya": "0", "oh": "0", "o": "0",
@@ -27,6 +27,13 @@ DIGITS = {
 # English number words as Prisma writes them in Hindi script. "टीन" is "teen".
 DIGITS |= {"जीरो": "0", "ओह": "0", "वन": "1", "टू": "2", "थ्री": "3", "टीन": "3", "फोर": "4", "फाइव": "5",
            "सिक्स": "6", "सेवन": "7", "एट": "8", "नाइन": "9", "नाईन": "9"}
+# Number words of the other languages, in Devanagari letters (see to_devanagari).
+for _digit, _words in {
+    "0": "सोन्ने सुन्ना सिफर पूज्यम", "1": "ओंदु ओकटि इक ओन्न", "2": "एरडु रेंडु दुइ बे दोन रण्ड",
+    "3": "मूरु मूडु तिन त्रण मून्न", "4": "नाल्कु नालुगु नाल", "5": "ऐदु पाच पंज अञ्च",
+    "6": "आरु छय सहा", "7": "एळु एडु सत्त एऴ", "8": "एंटु एनिमिदि आट अट्ठ एट्ट",
+    "9": "ओंबत्तु तोम्मिदि नय नव नऊ ओम्पत"}.items():
+    DIGITS |= {w: _digit for w in _words.split()}
 for _i, _d in enumerate("०१२३४५६७८९"):
     DIGITS[_d] = str(_i)
 
@@ -41,7 +48,7 @@ LETTERS = {
     "ओ": "O", "पी": "P", "क्यू": "Q", "आर": "R", "एस": "S", "टी": "T", "यू": "U",
     "वी": "V", "डब्ल्यू": "W", "एक्स": "X", "वाई": "Y", "जेड": "Z",
 }
-LETTERS |= {"जेड": "Z", "डब्लू": "W", "व्ही": "V", "ऐ": "A"}
+LETTERS |= {"जेड": "Z", "डब्लू": "W", "व्ही": "V", "ऐ": "A", "एं": "M"}
 REPEAT = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3}
 CITY_LINK = {"jaise", "jaisa", "as", "for", "जैसे"}
 
@@ -59,7 +66,7 @@ _JOINED = re.compile(r"(डबल|ट्रिपल)(?=[\u0900-\u0963])")      
 
 
 def _tokens(text: str) -> list[str]:
-    text = re.sub("[\u0964\u0965]", " ", text or "")
+    text = re.sub("[\u0964\u0965]", " ", to_devanagari(text))
     return _TOKEN.findall(_JOINED.sub(r"\1 ", text))
 
 

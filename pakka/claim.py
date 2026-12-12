@@ -116,7 +116,9 @@ class Claim:
         self.asked = "injury"
         return self._say("Namaste, main aapka claim likhunga. " + ASK["injury"])
 
-    def hear(self, text: str) -> str:
+    def hear(self, text: str, words: str | None = None) -> str:
+        """One turn. ``words`` is a second, word-for-word hearing used only for IDs."""
+        self._words = words or ""
         self.log.append(("caller", text))
         self._raw, text = text, to_roman(text)      # rules read Roman, the model reads the original
         use = self.extra_extract and needs_model(self._raw, self.asked)
@@ -182,16 +184,28 @@ class Claim:
         self.state = "collecting"
         return self._say("Aapka claim yahin se aage badhate hain. " + self._next_question())
 
+    def _plate_in(self, text: str, policy: str | None) -> str | None:
+        """The digit transcript can turn "double teen" into 22, so the word-for-word
+        hearing wins, unless only the other one is the vehicle on this policy."""
+        a, b = extract_plate(self._words), extract_plate(text)
+        if a and b and a != b and policy and self.book.cross_match(policy, b) == "match":
+            return b
+        return a or b
+
+    def _policy_in(self, text: str) -> str | None:
+        heard = [p for p in (extract_policy(text), extract_policy(self._words)) if p]
+        return next((p for p in heard if is_valid_policy(p)), heard[0] if heard else None)
+
     # ── collecting ─────────────────────────────────────────────────────
     def _collecting(self, text: str) -> str:
         f = self.fields
         asked = self.asked
         before = dict(f)
         prefix = ""
-        plate = extract_plate(text)
+        policy = self._policy_in(text)
+        plate = self._plate_in(text, policy or f["policy"])
         if plate:
             f["vehicle"] = plate
-        policy = extract_policy(text)
         if not policy and asked == "policy" and not plate:
             policy = extract_other_id(text)
         self._absorb(text)
@@ -335,10 +349,10 @@ class Claim:
                 if is_valid_policy(cand):
                     return self._policy_changed(cand)
                 return "Ye policy number check mein sahi nahi baitha. Policy number poora dobara boliye."
-        plate = extract_plate(text)
+        plate = self._plate_in(text, f["policy"])
         if plate and plate != f["vehicle"]:
             return self._vehicle_changed(plate)
-        pol = extract_policy(text)
+        pol = self._policy_in(text)
         if pol and pol != f["policy"]:
             if not is_valid_policy(pol):
                 return "Ye policy number check mein sahi nahi baitha. Ek-ek digit karke dobara boliye."
