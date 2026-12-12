@@ -75,3 +75,20 @@ def test_full_flow_reads_back_and_files_on_haan():
 def test_say_plate_spells_series_by_city():
     s = say_plate("KA05MK4321")
     assert "M jaise Mumbai" in s and "K jaise Kolkata" in s and "zero five" in s
+
+
+def test_model_injury_verdict_is_ored_with_rules():
+    # No keyword the rules know, but the model says someone is hurt: pause anyway.
+    c = Claim(BOOK, extra_extract=lambda t: {"someone_hurt": True})
+    c.opening()
+    c.hear("mera bhai uth nahi pa raha")
+    assert c.state == "paused_injury"
+
+
+def test_model_fills_free_text_but_never_ids():
+    fake = lambda t: {"location": "MG Road near Metro", "vehicle": "XX00XX0000", "policy": "PK000000000"}
+    c = Claim(BOOK, extra_extract=fake)
+    c.opening()
+    c.hear("koi chot nahi, accident metro ke paas hua")
+    assert c.fields["location"] == "MG Road near Metro"
+    assert c.fields["vehicle"] is None and c.fields["policy"] is None

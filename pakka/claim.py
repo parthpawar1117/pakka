@@ -81,7 +81,8 @@ class Claim:
 
     def hear(self, text: str) -> str:
         self.log.append(("caller", text))
-        if mentions_injury(text):
+        self._extra = self.extra_extract(text) if self.extra_extract else {}
+        if mentions_injury(text) or self._extra.get("someone_hurt") is True:
             self.fields["injury"] = True
             self.state = "paused_injury"
             return self._say("Pehle 112 par call kijiye. Claim yahin ruka hai. "
@@ -126,7 +127,7 @@ class Claim:
     def _absorb(self, text: str) -> None:
         """Free-text fields: Evon if wired in, keyword rules otherwise."""
         f = self.fields
-        extra = self.extra_extract(text) if self.extra_extract else {}
+        extra = getattr(self, "_extra", {}) or {}
         m = _TIME.search(text)
         if m and int(m.group(1)) < 24:
             f["time"] = f"{int(m.group(1)):02d}:{m.group(2)}"
