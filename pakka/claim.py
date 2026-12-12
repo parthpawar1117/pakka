@@ -15,6 +15,7 @@ from typing import Callable
 from pakka.policy import PolicyBook, is_valid_policy
 from pakka.prior.plate_validator import matches_format
 from pakka.safety import guard_reply, injury_status
+from pakka.script import to_roman
 from pakka.spoken import FILLER, _chars_of, extract_other_id, extract_plate, extract_policy, to_chars
 from pakka.when import parse_date, parse_time
 
@@ -51,8 +52,14 @@ _THIRD = re.compile(rf"\b{_VEHICLE}\s+(?:ne|wale ne|hit|rammed|crashed)\b", re.I
 _ANY_VEHICLE = re.compile(rf"\b{_VEHICLE}\b", re.I)
 _NO_THIRD = re.compile(r"\b(koi doosri gaadi nahi|khud gir|no other vehicle|nobody else|akela)\b", re.I)
 _PLACE_SAID = re.compile(r"\b(?:jagah|location|place)\W+(.+?)(?:\s+(?:hai|tha|thi))?\W*$", re.I)
-_PLACE = re.compile(r"((?:[\w-]+\s+){0,3}(?:signal|chowk|circle|road|highway|flyover|junction|toll|market|crossing|bridge))", re.I)
-_RESUME = re.compile(r"\b(call kar (liya|diya)|ho gaya|done|aage badho|continue)\b", re.I)
+_PLACE = re.compile(r"((?:[\w\u0900-\u0DFF-]+\s+){0,3}(?:signal|chowk|circle|road|highway|flyover|junction|toll|market|crossing|bridge)(?:\s+(?:signal|chowk|circle|flyover|junction|toll|bridge)\b)?)", re.I)
+_NOT_PLACE = re.compile(r"^.*\b(?:at|near|on)\s+(?=\S+\s)|^(?:(?:baje|am|pm|aaj|kal|raat|par|pe|mein|at|near|on|the|tha|hua)\s+)+(?=\S+\s)", re.I)
+# The claim stays paused unless the caller says 112 was reached. "Accident ho
+# gaya" or "not called yet" must not restart it.
+_CALLED = re.compile(r"\b(?:call|phone)\s+(?:kar\s+)?(?:liya|diya|kiya|ho gay[ai])\b|\bbaat\s+ho\s+gay[ai]\b"
+                     r"|\b(?:i|we|already|have)\s+(?:\w+\s+)?(?:called|spoke|spoken)\b|\bcalled 112\b"
+                     r"|\b(?:aage badho|continue)\b|^\W*(?:(?:haan|ji|yes|ok)\W+)*(?:ho gaya|done)\W*$", re.I)
+_NOT_YET = re.compile(r"\b(?:nahi|nahin|nai|not|no|mat|yet|never|kya|should|can)\b|\?|n[o']?t\b", re.I)
 
 
 def _say_digits(ds: str) -> str:
@@ -83,9 +90,9 @@ def needs_model(text: str, asked: str | None) -> bool:
     """
     if any("\u0980" <= c <= "\u0dff" for c in text):
         return True
-    if asked == "injury" and injury_status(text) is None and not (_YES.search(text) or _BARE.match(text)):
+    if asked == "injury" and injury_status(text) is None and not (_YES.search(to_roman(text)) or _BARE.match(to_roman(text))):
         return True
-    words = [w.strip(".,!?") for w in text.split()]
+    words = [w.strip(".,!?") for w in to_roman(text).split()]
     return sum(_chars_of(w) is None and w.lower() not in FILLER for w in words) >= 3
 
 
@@ -111,15 +118,18 @@ class Claim:
 
     def hear(self, text: str) -> str:
         self.log.append(("caller", text))
-        use = self.extra_extract and needs_model(text, self.asked)
-        self._extra = (self.extra_extract(text) if use else {}) or {}
+        self._raw, text = text, to_roman(text)      # rules read Roman, the model reads the original
+        use = self.extra_extract and needs_model(self._raw, self.asked)
+        self._extra = (self.extra_extract(self._raw) if use else {}) or {}
         hurt = injury_status(text)
         if hurt is None and self.asked == "injury":
             if re.match(r"^\W*(haan|haa|han|ha|ji haan|yes|yeah|हाँ|हां)(\W|$)", text, re.I):
                 hurt = "hurt"
             elif _BARE.match(text) or self._extra.get("someone_hurt") is False:
                 hurt = "none"
-        if hurt == "hurt" or self._extra.get("someone_hurt") is True:
+        called = self.state == "paused_injury" and _CALLED.search(text) and not _NOT_YET.search(text)
+        # "Called 112, the ambulance is coming" mentions an injury word but must not pause again.
+        if not called and (hurt == "hurt" or self._extra.get("someone_hurt") is True):
             self.fields["injury"] = True
             self.state, self.asked = "paused_injury", None
             return self._say("Pehle 112 par call kijiye. Claim yahin ruka hai. "
@@ -127,7 +137,7 @@ class Claim:
         if self.state == "paused_injury":
             if hurt == "none":
                 self.fields["injury"] = False
-            elif not _RESUME.search(text):
+            elif not called:
                 return self._say("Pehle 112 par call kijiye. Baad mein 'aage badho' boliye.")
             self.state = "collecting"
             return self._say("Theek hai. " + self._next_question())
@@ -213,6 +223,8 @@ class Claim:
     def _raw_answer(self, asked: str, text: str) -> None:
         """A short answer to the question just asked, taken as said."""
         f, said = self.fields, text.strip(" .,!?")
+        if asked == "location":
+            said = self._raw.strip(" .,!?\u0964")
         if asked == "third_party":
             if m := _ANY_VEHICLE.search(text):
                 f[asked] = m.group(1).lower()
@@ -247,7 +259,9 @@ class Claim:
         if extra.get("location"):
             f["location"] = extra["location"]
         elif m := _PLACE.search(text):
-            f["location"] = m.group(1).strip()
+            place = _NOT_PLACE.sub("", m.group(1).strip())
+            at = len(text[:m.end() - len(place)].split())       # same words, in the caller's script
+            f["location"] = " ".join(self._raw.split()[at:at + len(place.split())]).strip(" .,!?\u0964") or place
 
     @staticmethod
     def _parts(text: str) -> list[str]:

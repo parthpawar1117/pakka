@@ -43,7 +43,7 @@ CITY_LINK = {"jaise", "jaisa", "as", "for", "जैसे"}
 # Short everyday words that would otherwise look like letters. Upper case is
 # exempt: STT writes plate letters in capitals.
 FILLER = set("hai hain tha thi ho se pe ne to toh is it my the and aur ye wo ko ki ke bhi "
-             "was at on in car bus van auto".split())
+             "was at on in car bus van auto par sab".split())
 
 _TOKEN = re.compile(r"[A-Za-z]+|[0-9]+|[०-९]+|[ऀ-ॿ]+")
 

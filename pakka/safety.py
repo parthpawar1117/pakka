@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import re
 
+from pakka.script import to_roman
+
 _BODY = r"(?:pair|paon|haath|hath|sar|sir|gardan|kamar|ungli|tang|leg|arm|hand|head|neck)"
 _HURT = re.compile(
     r"\b(chot|chote|ghayal|zakhmi|khoon|behosh|haddi|fracture|dard|ambulance|"
@@ -36,14 +38,20 @@ _NOT_HURT = re.compile(
     r"|\bsab (?:theek|thik|safe)\b|चोट (?:नहीं|नही)",
     re.IGNORECASE)
 
+# "I'm not hurt but my friend is": one person is safe, another is not.
+_SOMEONE_ELSE = re.compile(
+    r"\b(?:par|lekin|magar|but)\b(?:(?!\bnah?i\b|\bnahin\b).)*\blagi\b(?!\s+nah?i)"
+    r"|\bbut\b.*\b(?:friend|wife|husband|son|daughter|brother|sister|mother|father|child|kid|passenger|"
+    r"driver|rider|he|she|they)\s+(?:is|was|are|has|did|got)\b(?!\s+(?:not|fine|ok|okay|safe|all right))", re.I)
+
 
 def injury_status(text: str) -> str | None:
     """``hurt``, ``none`` (said nobody is hurt) or ``None`` (not mentioned)."""
-    text = text or ""
+    text = to_roman(text)
     if _HURT.search(text) and _DEGREE.search(text):
         return "hurt"
     rest, denied = _NOT_HURT.subn(" ", text)
-    if _HURT.search(rest):
+    if _HURT.search(rest) or (denied and _SOMEONE_ELSE.search(text)):
         return "hurt"
     return "none" if denied else None
 

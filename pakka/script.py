@@ -1,0 +1,57 @@
+"""Rewrite known Devanagari words in Roman Hinglish, so one set of rules serves both.
+
+Prisma may return "चोट नहीं लगी" or "chot nahi lagi" for the same speech. Only
+listed words are rewritten. Letter names ("एम", "के") are left alone because
+``pakka.spoken`` reads them as plate letters, and unknown words (place names)
+stay as the caller's script. The Marathi words are few and not yet checked by
+a native speaker.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+_WORDS = """
+nahi नहीं नही नाही मत | haan हाँ हां हा होय | sahi सही | galat गलत | theek ठीक | bilkul बिल्कुल बिलकुल
+koi कोई | kisi किसी कोणालाही कुणालाही | ko को | bhi भी | kuch कुछ | sab सब सभी | safe सेफ सुरक्षित
+hai है आहे | hain हैं आहेत | tha था | thi थी | hua हुआ हुई झाली झाला झाले | ho हो | gaya गया | gayi गई गयी
+ne ने | se से | ka का | ki की | mein में | wale वाले | doosri दूसरी | khud खुद | gir गिर | akela अकेला
+pata पता | yaad याद | jagah जगह
+chot चोट चोटें दुखापत | lagi लगी लागली | ghayal घायल जखमी | zakhmi जख्मी | khoon खून रक्त | behosh बेहोश
+haddi हड्डी | dard दर्द | ambulance एंबुलेंस एम्बुलेंस | hosh होश | saans सांस सास | uth उठ | hil हिल
+pair पैर पाय | haath हाथ हात | sar सर सिर | gardan गर्दन | kamar कमर | ungli उंगली | tang टांग
+toot टूट टूटा टूटी | phat फट | kat कट
+aage आगे | badho बढ़ो बढ़िए बढ़ो | call कॉल काल | phone फोन | kar कर | kiya किया | diya दिया | liya लिया
+baat बात | ruk रुक
+kal कल काल | parso परसों | aaj आज | abhi अभी | raat रात | shaam शाम | dopahar दोपहर | baje बजे वाजता
+sadhe साढ़े साडे | sava सवा | paune पौने
+zero जीरो शून्य | par पर | lekin लेकिन | magar मगर | ek एक | do दो | teen तीन | char चार | paanch पांच | chhe छह छः छे | saat सात | aath आठ | nau नौ | das दस
+gyarah ग्यारह | barah बारह | pandrah पंद्रह पन्द्रह | bees बीस | tees तीस | chalis चालीस | paintalis पैंतालीस | pachas पचास
+double डबल | triple ट्रिपल | jaise जैसे
+policy पॉलिसी पालिसी | number नंबर नम्बर | gaadi गाड़ी गाडी
+car कार | truck ट्रक | bus बस | auto ऑटो | bike बाइक | scooter स्कूटर | scooty स्कूटी | tempo टेंपो टेम्पो | taxi टैक्सी | van वैन | tractor ट्रैक्टर
+mudguard मडगार्ड | bumper बंपर बम्पर | headlight हेडलाइट | taillight टेललाइट | mirror मिरर शीशा | side साइड | bonnet बोनट
+dikki डिक्की | door दरवाजा | windshield विंडशील्ड | indicator इंडिकेटर | tyre टायर | wheel पहिया | handle हैंडल | seat सीट | silencer साइलेंसर
+signal सिग्नल | chowk चौक | circle सर्कल | road रोड | highway हाईवे | flyover फ्लाईओवर | junction जंक्शन | toll टोल | market मार्केट | bridge ब्रिज
+"""
+
+
+def _fold(word: str) -> str:
+    """One spelling for nukta, chandrabindu and composed forms."""
+    return unicodedata.normalize("NFD", word).replace("़", "").replace("ँ", "ं")
+
+
+_MAP: dict[str, str] = {}
+for _group in _WORDS.replace("\n", "|").split("|"):
+    if _group.split():
+        _roman, *_spelt = _group.split()
+        for _w in _spelt:
+            _MAP.setdefault(_fold(_w), _roman)
+
+_DEVANAGARI = re.compile(r"[ऀ-ॣ॰-ॿ]+")      # without danda and digits
+
+
+def to_roman(text: str) -> str:
+    text = re.sub("[।॥]", ".", text or "")             # danda is a full stop
+    text = "".join(str(unicodedata.digit(c)) if c.isdecimal() and not c.isascii() else c for c in text)
+    return _DEVANAGARI.sub(lambda m: _MAP.get(_fold(m[0]), m[0]), text)
