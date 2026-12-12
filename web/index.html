@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pakka · voice claim</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f2,#141614);--card:light-dark(#fff,#1e211e);--ink:light-dark(#141614,#eceee9);--mut:light-dark(#5d635c,#a3aaa1);--red:#d7261e;--ok:light-dark(#18794e,#4cc38a);--rule:light-dark(#d9dcd5,#30342f)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:12px 16px env(safe-area-inset-bottom)}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h1{font-size:28px;margin:0;letter-spacing:-.5px}
+h1 b{color:var(--red)}
+select,input,button{font:inherit;font-size:16px}
+select{padding:8px;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:8px;min-height:44px}
+#status{font-size:14px;color:var(--mut);margin:6px 0}
+#status.err{color:var(--red)}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0}
+.card dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 10px;margin:0}
+.card dt{color:var(--mut);font-size:14px;padding-top:2px}
+.card dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.card dd.empty{color:var(--mut);font-weight:400}
+.card dd.flash{animation:fl 1.2s}
+@keyframes fl{0%{background:#ffd9d6}100%{background:transparent}}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px}
+.badge.ok{background:var(--ok);color:#fff}.badge.bad{background:var(--red);color:#fff}
+#alert{display:none;background:var(--red);color:#fff;border-radius:12px;padding:14px;font-weight:700;font-size:18px;margin:8px 0}
+#alert.on{display:block}
+#log{flex:1;overflow:auto;font-size:15px;min-height:80px}
+#log p{margin:6px 0;padding:8px 10px;border-radius:10px;max-width:92%}
+#log .a{background:var(--card);border:1px solid var(--rule)}
+#log .c{background:light-dark(#e3e7df,#2a2e29);margin-left:auto}
+#talk{width:100%;min-height:96px;border:0;border-radius:16px;background:var(--red);color:#fff;font-size:22px;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none;margin:8px 0}
+#talk.on{background:#8f150f;transform:scale(.98)}
+#talk:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+form{display:flex;gap:8px}
+form input{flex:1;padding:10px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+form button{padding:0 16px;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:8px;min-height:44px;font-weight:700}
+details{font-size:14px;margin-top:10px}
+details li{font-family:ui-monospace,monospace;font-size:13px}
+@media(prefers-reduced-motion:reduce){.card dd.flash{animation:none}#talk.on{transform:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Pakka<b>.</b></h1>
+<select id="lang" aria-label="Language">
+<option value="hi-IN,en-IN">Hindi + English</option>
+<option value="en-IN">English</option>
+<option value="kn-IN,en-IN">Kannada + English</option>
+<option value="ta-IN,en-IN">Tamil + English</option>
+<option value="te-IN,en-IN">Telugu + English</option>
+<option value="mr-IN,en-IN">Marathi + English</option>
+<option value="bn-IN,en-IN">Bengali + English</option>
+</select>
+</header>
+<div id="status">Connecting…</div>
+<div id="alert" role="alert">Call 112 first. The claim is paused.</div>
+<div class="card" aria-live="polite">
+<dl id="fields"></dl>
+</div>
+<div id="log" aria-live="polite"></div>
+<button id="talk" aria-label="Hold to talk">Hold to talk</button>
+<form id="typed"><input id="say" placeholder="Or type what the caller says" autocomplete="off"><button>Send</button></form>
+<details><summary>Synthetic demo policies (no real vehicles or people)</summary><ul id="cards"></ul></details>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LABEL={injury:"Injury",policy:"Policy",vehicle:"Vehicle",time:"Time",location:"Place",damage:"Damage",third_party:"Other vehicle"};
+const STORE="pakka.lastClaim";
+let ws,fields={},match=null,ctx,node,stream,talking=false,player=new Audio();
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtPlate=p=>p.replace(/^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{1,4})$/,"$1 $2 $3 $4");
+const show=(k,v)=>{
+  if(v===null||v===undefined) return "";
+  if(k==="injury") return v?"Yes: 112 first":"No one hurt";
+  if(k==="vehicle") return fmtPlate(v);
+  if(k==="policy") return v.replace(/^PK(\d{4})(\d{4})(\d)$/,"PK $1 $2 $3");
+  if(k==="third_party") return v==="none"?"None":v;
+  return Array.isArray(v)?v.join(", "):v;
+};
+function render(prev){
+  $("fields").innerHTML=Object.keys(LABEL).map(k=>{
+    const v=show(k,fields[k]);
+    const changed=prev&&JSON.stringify(prev[k])!==JSON.stringify(fields[k])&&fields[k]!==null;
+    let badge="";
+    if(k==="vehicle"&&match==="match") badge='<span class="badge ok">✓ matches policy</span>';
+    if(k==="vehicle"&&match==="mismatch") badge='<span class="badge bad">check</span>';
+    if(k==="policy"&&fields.policy) badge='<span class="badge ok">✓ check digit</span>';
+    return `<dt>${LABEL[k]}</dt><dd class="${v?"":"empty"}${changed?" flash":""}">${v?esc(v):"waiting"}${badge}</dd>`;
+  }).join("");
+}
+function say(who,text){const p=document.createElement("p");p.className=who;p.textContent=text;$("log").append(p);$("log").scrollTop=1e9}
+function status(t,err){$("status").textContent=t;$("status").className=err?"err":""}
+
+function connect(){
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");
+  ws.onopen=()=>status("Ready. Hold the red button and speak.");
+  ws.onclose=()=>{status("Offline. The claim so far is saved on this phone. Reconnecting…",true);setTimeout(connect,2000)};
+  ws.onmessage=e=>{
+    const m=JSON.parse(e.data);
+    if(m.type==="transcript") say("c",m.text);
+    if(m.type==="error"){status(m.text,true);}
+    if(m.type==="reply"){
+      const prev=fields;fields=m.fields;match=m.match;render(prev);say("a",m.text);
+      $("alert").classList.toggle("on",m.state==="paused_injury");
+      if(m.state==="filed") status("Claim filed.");
+      try{localStorage.setItem(STORE,JSON.stringify({fields,match,at:Date.now()}))}catch{}
+      if(m.audio){player.src="data:audio/wav;base64,"+m.audio;player.play().catch(()=>{})}
+    }
+  };
+}
+
+const WORKLET=`class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.acc=0;this.sum=0;this.n=0;this.buf=new Int16Array(512);this.i=0}
+process(inp){const ch=inp[0]&&inp[0][0];if(!ch)return true;for(let k=0;k<ch.length;k++){this.sum+=ch[k];this.n++;this.acc+=1;if(this.acc>=this.r){this.acc-=this.r;const v=Math.max(-1,Math.min(1,this.sum/this.n));this.sum=0;this.n=0;this.buf[this.i++]=v*32767;if(this.i===512){this.port.postMessage(this.buf.buffer.slice(0));this.i=0}}}return true}}
+registerProcessor("pcm16k",P);`;
+
+async function mic(){
+  if(node) return;
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  ctx=new AudioContext();
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:"text/javascript"})));
+  node=new AudioWorkletNode(ctx,"pcm16k");
+  node.port.onmessage=e=>{if(talking&&ws.readyState===1) ws.send(e.data)};
+  ctx.createMediaStreamSource(stream).connect(node);
+}
+async function down(e){
+  e.preventDefault();if(talking)return;
+  try{await mic()}catch(err){status("Microphone blocked. Allow it, or type below.",true);return}
+  if(ctx.state==="suspended") await ctx.resume();
+  player.pause();talking=true;$("talk").classList.add("on");$("talk").textContent="Listening… release to send";
+  ws.send(JSON.stringify({type:"start",language:$("lang").value}));
+}
+function up(e){
+  if(!talking)return;e.preventDefault();talking=false;
+  $("talk").classList.remove("on");$("talk").textContent="Hold to talk";
+  ws.send(JSON.stringify({type:"stop"}));status("Thinking…");
+}
+$("talk").addEventListener("pointerdown",down);
+["pointerup","pointercancel","pointerleave"].forEach(t=>$("talk").addEventListener(t,up));
+$("talk").addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat)down(e)});
+$("talk").addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")up(e)});
+$("typed").addEventListener("submit",e=>{e.preventDefault();const t=$("say").value.trim();if(t&&ws.readyState===1){ws.send(JSON.stringify({type:"text",text:t}));$("say").value=""}});
+
+try{const s=JSON.parse(localStorage.getItem(STORE)||"null");if(s){fields=s.fields;match=s.match}}catch{}
+render();
+fetch("/api/policies").then(r=>r.json()).then(list=>{
+  $("cards").innerHTML=list.map(p=>`<li>${esc(p.policy.replace(/^PK(\d{4})(\d{4})(\d)$/,"PK $1 $2 $3"))} · ${esc(fmtPlate(p.vehicle))} · ${esc(p.type)}</li>`).join("");
+}).catch(()=>{});
+connect();
+}
+</script>
+</body>
+</html>
