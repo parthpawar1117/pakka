@@ -121,6 +121,9 @@ async def main():
 
     await asyncio.gather(*(one(c, p, s) for s in levels for c, p in zip(calls, clips)))
     out = ROOT / "eval" / f"results_{'holdout' if a.holdout else 'dev'}.json"
+    if out.exists():                    # keep the other noise levels already paid for
+        done = {(r["id"], r["snr"]) for r in rows}
+        rows += [r for r in json.loads(out.read_text(encoding="utf-8")) if (r["id"], r["snr"]) not in done]
     out.write_text(json.dumps(sorted(rows, key=lambda r: (r["snr"], r["id"])), ensure_ascii=False, indent=1), encoding="utf-8")
     for s in levels:
         rs = [r for r in rows if r["snr"] == s]

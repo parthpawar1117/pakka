@@ -21,6 +21,9 @@ for r in rows:
             r[k], r[k + "_words"], r[k + "_used"] = [want, b], [want, a], [want, a or b]
 for snr in sorted({r["snr"] for r in rows}, reverse=True):
     at = [r for r in rows if r["snr"] == snr]
+    print(f"{snr:>3} dB plates taken with no immediate read-back and wrong: "
+          f"{sum(r['vehicle_words'][1] == r['vehicle'][1] not in (None, r['vehicle'][0]) for r in at if 'vehicle' in r)}"
+          f" | both hearings agreed: {sum(r['vehicle_words'][1] == r['vehicle'][1] is not None for r in at if 'vehicle' in r)}")
     for k in ("vehicle", "vehicle_words", "vehicle_used", "policy_used"):
         v = [r[k] for r in at if k in r]
         print(f"{snr:>3} dB {k}: exact {sum(w == g for w, g in v)}/{len(v)}, "

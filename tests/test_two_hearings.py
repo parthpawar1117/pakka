@@ -79,3 +79,15 @@ def test_no_early_read_back_when_the_policy_confirms_it():
     c.hear("policy PK 4417 2291 5")
     c.hear("WB 17 AH 3310", "kuch aur")
     assert c.state == "collecting" and c.match == "match"
+
+
+def test_hearings_that_disagree_are_read_back_at_once():
+    c = start()
+    c.hear("number is GJ88TB6438", "जी जे एक एक टी बी छह चार तीन आठ")
+    assert c.state == "check_plate" and c.fields["vehicle"] == "GJ11TB6438"
+
+
+def test_hearings_that_agree_are_not_questioned():
+    c = start()
+    c.hear("number is GJ11TB6438", "जी जे एक एक टी बी छह चार तीन आठ")
+    assert c.state == "collecting"

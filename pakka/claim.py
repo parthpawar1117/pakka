@@ -147,7 +147,7 @@ class Claim:
             self.fields["injury"] = False
         if self.state == "filed":
             return self._say("Aapka claim record ho chuka hai. Dhanyavaad.")
-        if self.state in ("confirm_vehicle", "confirm_policy", "final_readback"):
+        if self.state in ("check_plate", "confirm_vehicle", "confirm_policy", "final_readback"):
             return self._confirming(text)
         return self._collecting(text)
 
@@ -232,6 +232,9 @@ class Claim:
                                  "Ye is policy se match nahi karta. Kya number sahi hai?")
             if self.match == "match":
                 prefix = "Policy aur gaadi number match karte hain. "
+        if plate and self._words and extract_plate(self._words) != extract_plate(text) and self.match != "match":
+            self.state = "check_plate"          # the two hearings differ: ask now
+            return self._say(f"Gaadi number maine suna: {say_plate(plate)}. Kya ye sahi hai?")
         return self._say(prefix + self._next_question())
 
     def _raw_answer(self, asked: str, text: str) -> None:
@@ -316,6 +319,9 @@ class Claim:
             return self._say("Kya galat hai? Sirf wahi hissa dobara boliye.")
         if not (_YES.search(text) or _NOTHING_WRONG.search(text)):
             return self._say("Kripya 'haan' boliye, ya jo galat hai sirf wahi boliye.")
+        if self.state == "check_plate":
+            self.state = "collecting"
+            return self._say("Theek hai. " + self._next_question())
         if self.state == "confirm_vehicle":
             # The plate is right, so the policy number is the suspect.
             self.state = "confirm_policy"
