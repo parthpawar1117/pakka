@@ -110,3 +110,45 @@ def test_text_first_then_speech_in_order(monkeypatch):
         said = [ws.receive_json() for _ in range(2)]
         assert [m["type"] for m in said] == ["audio", "audio"] and said[0]["turn"] == first["turn"]
         assert " ".join(base64.b64decode(m["audio"]).decode() for m in said) == first["text"]
+
+
+def test_a_dropped_connection_replays_the_turn(monkeypatch):
+    """Live Prisma closed sessions with 1012 'service restart' during our tests."""
+    class Dead(FakeWs):
+        async def send(self, m):
+            raise ConnectionError("1012")
+
+    async def go():
+        good, opened = FakeWs("haan ji"), []
+
+        async def connect(*a, **k):
+            opened.append(1)
+            return Dead("") if len(opened) == 1 else good
+        monkeypatch.setattr("websockets.connect", connect)
+        s = gnani.SttSession()
+        await s.begin()
+        for _ in range(5):
+            await s.send(b"\0" * 1024)          # must not raise
+        assert await s.finish() == "haan ji" and len(opened) == 2
+    asyncio.run(asyncio.wait_for(go(), 5))
+
+
+def test_speech_detected_but_never_transcribed_is_retried(monkeypatch):
+    class Stuck(FakeWs):
+        async def send(self, m):
+            if not isinstance(m, str) and self.out.empty():
+                await self.out.put(json.dumps({"type": "speech_start"}))
+
+    async def go():
+        opened = []
+
+        async def connect(*a, **k):
+            opened.append(1)
+            return Stuck("x") if len(opened) == 1 else FakeWs("theek hai")
+        monkeypatch.setattr("websockets.connect", connect)
+        s = gnani.SttSession()
+        await s.begin()
+        await s.send(b"\0" * 1024)
+        await asyncio.sleep(.02)
+        assert await s.finish(timeout=.3) == "theek hai" and len(opened) == 2
+    asyncio.run(asyncio.wait_for(go(), 5))

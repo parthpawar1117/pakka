@@ -90,5 +90,7 @@ def test_model_fills_free_text_but_never_ids():
     c = Claim(BOOK, extra_extract=fake)
     c.opening()
     c.hear("koi chot nahi, accident metro ke paas hua")
+    assert c.wants_model          # answered at once, the model checks after
+    c.late(fake(""))
     assert c.fields["location"] == "MG Road near Metro"
     assert c.fields["vehicle"] is None and c.fields["policy"] is None

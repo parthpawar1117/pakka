@@ -34,7 +34,7 @@ def test_one_turn_sends_at_most_thirty_seconds():
             sent.append(len(frame))
 
     s = gnani.SttSession()
-    s.ws = Ws()
+    s.ws, s.alive = Ws(), True
 
     async def talk():
         for _ in range(2000):               # 64 s
