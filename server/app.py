@@ -14,11 +14,13 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import os
+import secrets
 from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 load_dotenv()
@@ -46,7 +48,11 @@ def policies():
 
 
 @app.get("/api/claims")
-def claims():
+def claims(x_surveyor_token: str = Header("")):
+    """Filed claims, for the surveyor only. With no token configured, nobody."""
+    token = os.getenv("SURVEYOR_TOKEN")
+    if not token or not secrets.compare_digest(x_surveyor_token.encode(), token.encode()):
+        raise HTTPException(403, "surveyor token needed")
     if not FILED.exists():
         return []
     return [json.loads(line) for line in FILED.read_text(encoding="utf-8").splitlines() if line]
