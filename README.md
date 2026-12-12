@@ -46,6 +46,18 @@ hold to talk → 16 kHz PCM → server → Prisma (realtime) twice: digits + wor
 
 The price is more questions: both hearings agreed on 12, 9 and 5 of the 22 plates as noise rose. The caller voices are Timbre's, so real callers will be harder. We tuned on these 30 calls; 10 more are held out and **not run yet**.
 
+## Where the claim goes
+
+A filed claim is sent over HTTP to the insurer's own system, and the caller gets a reference number. We built a made-up insurer, **Suraksha Motor (Demo)**, to show it: open `/company/` beside the phone and the claim appears by itself, about a second after filing in our local test.
+
+Staff see what happened, an injury flag, **why each number can be trusted** (check digit, policy match, whether both hearings agreed), and the conversation. They can move a claim from New to Surveyor assigned to Closed. There is no approve button: that is a person's decision, outside this tool.
+
+| | |
+|---|---|
+| **Nothing is lost** | Each claim waits in an outbox (`pakka/deliver.py`) until the insurer confirms it. A resend cannot create a second case |
+| **Replaceable** | `company/` is a separate app with its own SQLite database. A real insurer changes `COMPANY_URL` and implements one endpoint |
+| **Closed** | Intake needs a key, the desk needs an access code |
+
 ## Feasibility
 
 - **Insurers already hold the data.** A motor policy names the vehicle it covers, so the cross-match needs one lookup, not a new database.
