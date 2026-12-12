@@ -81,6 +81,20 @@ dt{color:var(--mut)}dd{font-weight:500;overflow-wrap:anywhere}
 .talk li{max-width:88%;padding:9px 13px;border-radius:10px;background:var(--bg);overflow-wrap:anywhere}
 .talk li.c{align-self:flex-end;background:var(--sel)}
 .talk small{display:block;font-size:13px;color:var(--mut)}
+#team{display:grid;gap:6px;margin:0 0 14px;padding:0;border:0}
+#team label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:0 8px;align-items:start;padding:9px 12px;border:1px solid var(--rule);border-radius:8px;cursor:pointer}
+#team label:has(:checked){border-color:var(--brand);background:var(--sel)}
+#team input{margin:4px 0 0;accent-color:var(--brand)}
+#team small,.who small{display:block;font-size:14px;color:var(--mut)}
+.go{min-height:44px;padding:0 18px;border:0;border-radius:6px;background:var(--bar);color:#fff;font-weight:600;cursor:pointer}
+.link{min-height:44px;padding:0;border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer}
+.who strong{font-size:18px}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pics figure{margin:0}.pics figure:first-child{grid-column:1/-1}
+.pics img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--bg)}
+.pics figcaption{margin-top:6px;color:var(--mut)}
+.heard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.heard .plate{font-size:20px}
 .hist li{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
 .hist time{color:var(--mut)}
 @media(max-width:1180px){.cols{grid-template-columns:1fr}}
@@ -105,7 +119,7 @@ dt{color:var(--mut)}dd{font-weight:500;overflow-wrap:anywhere}
 <script>
 {
 const $=id=>document.getElementById(id), KEY="company.code", main=document.querySelector("main");
-let code="",claims=[],seen=null,fresh=new Set(),open=null,tab="All",drawn="";
+let code="",claims=[],seen=null,fresh=new Set(),open=null,now="",pick=null,team=[],tab="All",drawn="";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plate=p=>(p||"").replace(/^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{1,4})$/,"$1 $2 $3 $4");
 const policy=p=>(p||"").replace(/^PK(\d{4})(\d{4})(\d)$/,"PK $1 $2 $3");
@@ -128,7 +142,7 @@ function rows(){
   const list=claims.filter(TABS[tab]).filter(c=>!q||[c.ref,c.holder,c.fields.vehicle,c.fields.policy,c.fields.location].join("|").toLowerCase().replace(/\s+/g,"").includes(q));
   const html=list.map(c=>{const f=flag(c);return `<button class="case${fresh.has(c.ref)?" fresh":""}" data-ref="${esc(c.ref)}" aria-current="${c.ref===open}">
 <strong>${esc(c.holder||"Not in register")}</strong><small class="num">${esc(when(c.received_at))}</small>
-<small class="num">${esc(plate(c.fields.vehicle)||"No vehicle number")}</small><small>${esc(c.status)}</small>
+<small class="num">${esc(plate(c.fields.vehicle)||"No vehicle number")}</small><small>${esc(c.status==="Surveyor assigned"&&c.surveyor?c.surveyor:c.status)}</small>
 <small style="grid-column:1/-1;text-align:left;white-space:normal">${esc(c.fields.location||"Place not given")}${c.sample?" · sample claim":""}</small>${f?`<span class="flag ${f[0]}">${f[1]}</span>`:""}</button>`}).join("")
    ||`<p class="empty">${q?"No claim matches that search.":tab==="All"?"No claims yet. File one in Pakka and it will appear here.":"Nothing here right now."}</p>`;
   const tabs=Object.entries(TABS).map(([n,fn])=>`<button data-tab="${n}" aria-pressed="${n===tab}">${n} ${claims.filter(fn).length}</button>`).join("");
@@ -146,7 +160,9 @@ async function load(){
   if(added.length){fresh=new Set(added.map(c=>c.ref));tab="All";$("find").value=""}
   rows();
   if(added.length) setTimeout(()=>{fresh.clear()},3000);
-  if(added.length) show(added[0].ref);          // a new claim opens by itself
+  if(added.length) show(added[0].ref);
+  else if(open) show(open,true);              // photos arrive after the claim does
+  return;         // a new claim opens by itself
 }
 const CHECK={
   policy:v=>v==="verified"?["ok","Policy number passes its check digit"]:["warn","Policy number not verified. Confirm it with the customer"],
@@ -154,35 +170,63 @@ const CHECK={
   hearing:v=>v==="typed"?["ok","Vehicle number was typed by the caller"]:v==="both hearings agreed"?["ok","Vehicle number heard the same way twice"]:["ok","Vehicle number: "+(v||"no record")]
 };
 const ICON={ok:'<svg class="ok" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" role="img" aria-label="Passed"><path d="m2.5 8.5 3.5 3.5 7.5-8"/></svg>',warn:'<svg class="warn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" role="img" aria-label="Check this"><path d="M8 2v7.5M8 12v2"/></svg>'};
-async function show(ref){
-  open=ref;main.classList.add("open");rows();
-  let c;try{c=await api("/"+encodeURIComponent(ref))}catch{if(open===ref)$("one").innerHTML='<button id="back">All claims</button><p class="empty">This claim could not be opened. Try again.</p>';return}
+const TONGUE={"hi-IN":"Hindi","en-IN":"English","mr-IN":"Marathi","gu-IN":"Gujarati","kn-IN":"Kannada","te-IN":"Telugu","ta-IN":"Tamil","ml-IN":"Malayalam","bn-IN":"Bengali","pa-IN":"Punjabi"};
+const PIC={plate:"Number plate",damage:"Damage",vehicle:"Whole vehicle"};
+function surveyor(c){
+  const s=c.surveyor;
+  if(s&&pick===null) return `<section class="box who"><h3>Surveyor</h3><strong>${esc(s.name)}</strong><small>Employee ${esc(s.emp)}, ${esc(s.city)}. Speaks ${s.languages.map(l=>TONGUE[l]).join(", ")}</small><p class="num">${esc(s.phone)}<br>${esc(s.email)}</p>${c.status==="Closed"?"":'<button class="link" data-do="change">Change surveyor</button>'}</section>`;
+  if(c.status==="Closed") return "";
+  const on=pick||c.suggested,list=[...team].sort((a,b)=>(b.emp===c.suggested)-(a.emp===c.suggested));
+  return `<section class="box" id="assign"><h3>Assign a surveyor</h3><fieldset id="team" aria-label="Surveyors">${list.map(t=>`<label><input type="radio" name="emp" value="${esc(t.emp)}"${t.emp===on?" checked":""}><span>${esc(t.name)}, ${esc(t.city)}<small>${t.emp===c.suggested?`Suggested: ${t.languages.includes(c.language)?`speaks ${TONGUE[c.language]||"the caller's language"}, like the caller`:"least busy"}`:t.languages.map(l=>TONGUE[l]).join(", ")}</small></span><small class="num">${t.open} open</small></label>`).join("")}</fieldset><button class="go" data-do="assign">Assign and tell the caller</button></section>`;
+}
+async function pictures(c){
+  for(const img of document.querySelectorAll("#one img[data-pic]")){
+    try{const r=await fetch(`/company/api/claims/${encodeURIComponent(c.ref)}/photos/${img.dataset.pic}`,{headers:{"X-Access-Code":code}});if(!r.ok)throw 0;img.src=URL.createObjectURL(await r.blob());img.onload=()=>URL.revokeObjectURL(img.src)}catch{img.alt="Photo could not be loaded"}
+  }
+}
+async function show(ref,quiet){
+  if(!quiet){if(open!==ref)pick=null;open=ref;main.classList.add("open");rows()}
+  let c;try{[c,team]=await Promise.all([api("/"+encodeURIComponent(ref)),api("/../surveyors")])}catch{if(open===ref&&!quiet)$("one").innerHTML='<button id="back">All claims</button><p class="empty">This claim could not be opened. Try again.</p>';return}
   if(open!==ref) return;
+  const print=JSON.stringify([c,team,pick]);if(quiet&&print===now)return;now=print;
+  const at=quiet?$("one").scrollTop:0;
   const f=c.fields,k=c.customer,row=(a,b)=>`<dt>${a}</dt><dd>${esc(b||"Not given")}</dd>`;
   $("one").innerHTML=`<button id="back">All claims</button>
 <div class="top"><div><h2>${esc(k?k.holder:"Customer not in register")}</h2><p class="num">${esc(c.ref)}${c.sample?", sample claim":""}, filed ${esc(when(c.filed_at))}</p></div>
 <ol id="steps" aria-label="Status">${c.steps.map(s=>`<li><button data-step="${esc(s)}" aria-pressed="${s===c.status}">${esc(s)}</button></li>`).join("")}</ol></div>
 ${f.injury?'<p class="hurt">Someone was hurt. The caller was told to call 112 first.</p>':""}
 <div class="cols"><div>
+${surveyor(c)}
 <section class="box"><h3>Can we trust these numbers?</h3>${f.vehicle?`<div class="plate num"><i>IND</i><b>${esc(plate(f.vehicle))}</b></div>`:"<p>No vehicle number given</p>"}
 <p class="pol num">Policy <strong>${esc(policy(f.policy)||"not given")}</strong>${k?`<br>Insured vehicle <strong>${esc(plate(k.vehicle))}</strong>, ${esc(k.type)}`:""}</p>
 <ul class="checks">${Object.entries(CHECK).map(([n,fn])=>{const[a,b]=fn(c.checks[n]);return`<li>${ICON[a]}<span>${esc(b)}</span></li>`}).join("")}</ul></section>
 <section class="box"><h3>What happened</h3><dl>${row("Date",day(f.date))}${row("Time",clock(f.time))}${row("Place",f.location)}${row("Damage",(f.damage||[]).join(", "))}${row("Other vehicle",f.third_party==="none"?"None":f.third_party)}${row("Anyone hurt",f.injury===null?"":f.injury?"Yes":"No")}</dl></section>
 </div><div>
+${c.photos.length?`<section class="box"><h3>Photos from the caller</h3>${c.photos.includes("plate")&&f.vehicle?`<div class="heard"><span>Pakka heard</span><div class="plate num"><i>IND</i><b>${esc(plate(f.vehicle))}</b></div><span>Compare it with the photo.</span></div>`:""}<div class="pics">${["plate","damage","vehicle"].filter(p=>c.photos.includes(p)).map(p=>`<figure><img data-pic="${p}" alt="${PIC[p]}"><figcaption>${PIC[p]}</figcaption></figure>`).join("")}</div></section>`:""}
 <section class="box"><h3>Conversation</h3><ol class="talk" tabindex="0" aria-label="Conversation">${c.talk.map(([w,t])=>`<li class="${w==="caller"?"c":""}"><small>${w==="caller"?"Caller":"Pakka"}</small>${esc(t)}</li>`).join("")}</ol></section>
-<section class="box"><h3>History</h3><ol class="hist">${c.history.map(h=>`<li><span>${esc(h.status==="New"?"Received":h.status)}</span><time class="num">${esc(when(h.at))}</time></li>`).join("")}</ol></section>
+<section class="box"><h3>History</h3><ol class="hist">${c.history.map(h=>`<li><span>${esc(h.status==="New"?"Received":h.note?"Assigned to "+h.note:h.status)}</span><time class="num">${esc(when(h.at))}</time></li>`).join("")}</ol></section>
 </div></div>`;
-  $("one").scrollTop=0;
+  $("one").scrollTop=at;pictures(c);
 }
 $("rows").onclick=e=>{const r=e.target.closest("[data-ref]");if(r)show(r.dataset.ref)};
 $("tabs").onclick=e=>{const t=e.target.dataset.tab;if(t){tab=t;rows()}};
 $("one").onclick=async e=>{
   if(e.target.id==="back"){open=null;main.classList.remove("open");rows();return}
-  const s=e.target.dataset.step;if(!s||e.target.getAttribute("aria-pressed")==="true")return;
+  const act=e.target.dataset.do;
+  if(act==="change"){pick="";show(open);return}
+  if(act==="assign"){
+    const ref=open,emp=document.querySelector("#team :checked")?.value;if(!emp)return;e.target.disabled=true;
+    try{await api("/"+encodeURIComponent(ref)+"/surveyor",{method:"POST",body:JSON.stringify({emp})});pick=null;await load()}catch{e.target.disabled=false;$("live").textContent="Not assigned. Try again";$("live").className="off"}
+    return;
+  }
+  const s=e.target.dataset.step;
+  if(s==="Surveyor assigned"&&e.target.getAttribute("aria-pressed")!=="true"){if($("assign")){$("assign").scrollIntoView({block:"nearest"});$("assign").querySelector(":checked").focus()}return}
+  if(!s||e.target.getAttribute("aria-pressed")==="true")return;
   const ref=open;
   try{await api("/"+encodeURIComponent(ref)+"/status",{method:"POST",body:JSON.stringify({status:s})});await load()}catch{$("live").textContent="Status not saved. Try again";$("live").className="off";return}
   if(open===ref)show(ref);
 };
+$("one").onchange=e=>{if(e.target.name==="emp")pick=e.target.value};
 $("find").oninput=rows;
 async function enter(value){
   code=value.trim();
