@@ -12,8 +12,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from company.db import STATUSES, Store
@@ -22,6 +22,9 @@ NAME = "Suraksha Motor (Demo)"
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
 STORE = Store(DATA / "company.db")
+SURVEYORS = {s["emp"]: s for s in json.loads((HERE / "surveyors.json").read_text(encoding="utf-8"))}
+PHOTO_MAX = 800_000
+Kind = Literal["plate", "damage", "vehicle"]
 CODE_FILE = DATA / "company_code.txt"
 
 app = FastAPI(title=NAME)
@@ -83,6 +86,29 @@ class Step(BaseModel):
     status: Literal["New", "Surveyor assigned", "Closed"]
 
 
+class Assign(BaseModel):
+    emp: str = Field(max_length=12)
+
+
+def suggest(language: str) -> str:
+    """The least busy surveyor who speaks the caller's language. Staff decide."""
+    busy = STORE.load()
+    able = [s for s in SURVEYORS.values() if language in s["languages"]] or list(SURVEYORS.values())
+    return min(able, key=lambda s: busy.get(s["emp"], 0))["emp"]
+
+
+async def jpeg_body(request: Request) -> bytes:
+    """A small JPEG or nothing. Read in pieces, so a huge upload is cut off early."""
+    data = b""
+    async for part in request.stream():
+        data += part
+        if len(data) > PHOTO_MAX:
+            raise HTTPException(413, "photo too large")
+    if not (data.startswith(b"\xff\xd8\xff") and data.rstrip(b"\0").endswith(b"\xff\xd9")):
+        raise HTTPException(415, "not a JPEG photo")
+    return data
+
+
 @lru_cache(maxsize=1)
 def _register() -> dict:
     rows = json.loads((DATA / "policies.json").read_text(encoding="utf-8"))
@@ -104,6 +130,7 @@ def receive(claim: ClaimIn, x_intake_key: str = Header("")):
 def listing(x_access_code: str = Header("")):
     _need(x_access_code, access_code())
     return [{**{k: c[k] for k in ("ref", "received_at", "status", "fields", "checks", "sample")},
+             "surveyor": SURVEYORS.get(c["surveyor"], {}).get("name"),
              "holder": _register().get(c["fields"]["policy"], {}).get("holder")} for c in STORE.all()]
 
 
@@ -113,15 +140,61 @@ def detail(ref: str, x_access_code: str = Header("")):
     claim = STORE.get(ref)
     if not claim:
         raise HTTPException(404, "no such claim")
-    return {**claim, "customer": _register().get(claim["fields"]["policy"]), "steps": STATUSES}
+    return {**claim, "customer": _register().get(claim["fields"].get("policy")), "steps": STATUSES,
+            "surveyor": SURVEYORS.get(claim["surveyor"]), "suggested": suggest(claim["language"])}
 
 
 @app.post("/api/claims/{ref}/status")
 def move(ref: str, step: Step, x_access_code: str = Header("")):
     _need(x_access_code, access_code())
+    if step.status == "Surveyor assigned":
+        raise HTTPException(409, "choose a surveyor")
     if not STORE.move(ref, step.status):
         raise HTTPException(404, "no such claim")
     return {"ok": True}
+
+
+@app.get("/api/surveyors")
+def surveyors(x_access_code: str = Header("")):
+    _need(x_access_code, access_code())
+    busy = STORE.load()
+    return [{**s, "open": busy.get(s["emp"], 0)} for s in SURVEYORS.values()]
+
+
+@app.post("/api/claims/{ref}/surveyor")
+def assign(ref: str, who: Assign, x_access_code: str = Header("")):
+    _need(x_access_code, access_code())
+    if who.emp not in SURVEYORS:
+        raise HTTPException(422, "no such surveyor")
+    if not STORE.move(ref, "Surveyor assigned", who.emp, f"{SURVEYORS[who.emp]['name']} ({who.emp})"):
+        raise HTTPException(404, "no such claim")
+    return {"ok": True}
+
+
+@app.get("/api/claims/{ref}/update")
+def update(ref: str, x_intake_key: str = Header("")):
+    """What Pakka may tell the caller: the step, and who is coming."""
+    _need(x_intake_key, intake_key())
+    claim = STORE.get(ref)
+    if not claim:
+        raise HTTPException(404, "no such claim")
+    return {"status": claim["status"], "surveyor": SURVEYORS.get(claim["surveyor"])}
+
+
+@app.post("/api/claims/{ref}/photos/{kind}")
+async def add_photo(ref: str, kind: Kind, request: Request, x_intake_key: str = Header("")):
+    _need(x_intake_key, intake_key())
+    if not STORE.add_photo(ref, kind, await jpeg_body(request)):
+        raise HTTPException(404, "no such claim")
+    return {"ok": True}
+
+
+@app.get("/api/claims/{ref}/photos/{kind}")
+def photo(ref: str, kind: Kind, x_access_code: str = Header("")):
+    _need(x_access_code, access_code())
+    if not (jpeg := STORE.photo(ref, kind)):
+        raise HTTPException(404, "no such photo")
+    return Response(jpeg, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 
 
 def add_samples() -> None:

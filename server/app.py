@@ -8,6 +8,9 @@ Protocol on /ws (JSON text frames, plus binary PCM frames while talking):
   server -> {"type":"transcript","text":...}
   server -> {"type":"reply","text","state","fields","match","turn"}   (text at once)
   server -> {"type":"audio","turn":n,"audio":base64 wav}   (one sentence each, in order)
+  client -> {"type":"track","ref","key","emp"}   (after a dropped line: follow a filed claim)
+  server -> {"type":"delivered","ref","key","company"}
+  server -> {"type":"surveyor","surveyor","text"}   (staff assigned someone)
   server -> {"type":"error","text":...}
 """
 from __future__ import annotations
@@ -18,12 +21,14 @@ import json
 import logging
 import os
 import secrets
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 load_dotenv()
@@ -36,6 +41,8 @@ from pakka.policy import PolicyBook  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BOOK = PolicyBook.load(ROOT / "data" / "policies.json")
+ASSIGNED = "Aapka surveyor tay ho gaya hai."        # one fixed line: bought once, then replayed
+FOLLOW_EVERY, FOLLOW_FOR = 3, 2 * 3600            # seconds
 FILED = ROOT / "data" / "claims.jsonl"
 
 
@@ -75,6 +82,24 @@ app.mount("/company", company.app)
 @app.get("/")
 def page():
     return FileResponse(ROOT / "web" / "index.html")
+
+
+@app.post("/api/photos/{ref}/{kind}")
+async def photo(ref: str, kind: company.Kind, request: Request, x_claim_key: str = Header("")):
+    """Pass a caller's photo on to the insurer. Pakka keeps no copy."""
+    if not secrets.compare_digest(x_claim_key.encode(), deliver.claim_key(ref).encode()):
+        raise HTTPException(403, "not allowed")
+    jpeg = await company.jpeg_body(request)
+    try:
+        r = await deliver.ask("POST", here(request), f"{ref}/photos/{kind}", content=jpeg)
+        r.raise_for_status()
+    except httpx.HTTPError:
+        raise HTTPException(502, "the insurer did not take the photo")
+    return {"ok": True}
+
+
+def here(conn) -> str:
+    return f"http://127.0.0.1:{(conn.scope.get('server') or ('', 8000))[1] or 8000}/company"
 
 
 @app.get("/api/policies")
@@ -151,16 +176,33 @@ class Call:
             asyncio.create_task(self.hand_over(ref))        # carries on if the phone hangs up
 
     async def hand_over(self, ref: str) -> None:
-        port = (self.ws.scope.get("server") or ("", 8000))[1]
         for wait in (0, 3, 10, 30, 120, 600):
             await asyncio.sleep(wait)
-            got = dict(await deliver.flush(f"http://127.0.0.1:{port}/company"))
+            got = dict(await deliver.flush(here(self.ws)))
             if ref in got or ref not in {c["ref"] for c in deliver.waiting()}:
                 try:
-                    await self.ws.send_json({"type": "delivered", "ref": ref, "company": got.get(ref, company.NAME)})
+                    await self.ws.send_json({"type": "delivered", "ref": ref, "key": deliver.claim_key(ref),
+                                             "company": got.get(ref, company.NAME)})
+                    self.later(self.follow(ref))
                 except Exception:
                     pass                    # the caller has gone; the claim has arrived
                 return
+
+    async def follow(self, ref: str, known: str = "") -> None:
+        """Tell the caller when staff assign a surveyor, or change them."""
+        end = time.monotonic() + FOLLOW_FOR
+        while time.monotonic() < end:
+            try:
+                r = await deliver.ask("GET", here(self.ws), f"{ref}/update")
+                who = r.json()["surveyor"] if r.status_code == 200 else None
+            except (httpx.HTTPError, ValueError, KeyError):
+                who = None
+            if who and who["emp"] != known:
+                known = who["emp"]
+                text = say(ASSIGNED, self.language)
+                await self.ws.send_json({"type": "surveyor", "surveyor": who, "text": text})
+                await self.say(text, self.turn)
+            await asyncio.sleep(FOLLOW_EVERY)
 
     async def say(self, text: str, turn: int) -> None:
         # Bought in parallel (spaced to Gnani's limit), sent in order.
@@ -245,6 +287,10 @@ async def talk(ws: WebSocket):
                 await call.hear(data["text"])
             elif kind == "resume":
                 await call.reply(call.claim.resume(data.get("claim") or {}))
+            elif kind == "track":
+                ref = str(data.get("ref", ""))
+                if secrets.compare_digest(str(data.get("key", "")).encode(), deliver.claim_key(ref).encode()):
+                    call.later(call.follow(ref, str(data.get("emp") or "")))
             elif kind == "start":
                 call.speaks(data.get("language"))
                 await call.listen()

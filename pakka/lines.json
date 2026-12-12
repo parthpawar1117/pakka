@@ -1,5 +1,6 @@
 {
  "en-IN": {
+  "Aapka surveyor tay ho gaya hai.": "Your surveyor has been assigned.",
   "Namaste, main aapka claim likhunga.": "Hello, I will take down your claim.",
   "Sabse pehle: kya kisi ko chot lagi hai?": "First: is anyone hurt?",
   "Apna policy number boliye.": "Please say your policy number.",
@@ -66,6 +67,7 @@
   "koi nahi": "none"
  },
  "kn-IN": {
+  "Aapka surveyor tay ho gaya hai.": "ನಿಮ್ಮ ಸರ್ವೇಯರ್ ನೇಮಕವಾಗಿದ್ದಾರೆ.",
   "Namaste, main aapka claim likhunga.": "ನಮಸ್ಕಾರ, ನಿಮ್ಮ claim ಅನ್ನು ನಾನು ದಾಖಲಿಸಿಕೊಳ್ಳುತ್ತೇನೆ.",
   "Sabse pehle: kya kisi ko chot lagi hai?": "ಮೊದಲು: ಯಾರಾದರೂ ಗಾಯಗೊಂಡಿದ್ದಾರಾ?",
   "Apna policy number boliye.": "ದಯವಿಟ್ಟು ನಿಮ್ಮ policy number ಅನ್ನು ಹೇಳಿ.",
@@ -132,6 +134,7 @@
   "koi nahi": "ಯಾವುದೂ ಇಲ್ಲ"
  },
  "ta-IN": {
+  "Aapka surveyor tay ho gaya hai.": "உங்கள் சர்வேயர் நியமிக்கப்பட்டுள்ளார்.",
   "Namaste, main aapka claim likhunga.": "வணக்கம், உங்கள் claim-ஐ நான் குறித்துக் கொள்கிறேன்.",
   "Sabse pehle: kya kisi ko chot lagi hai?": "முதலில்: யாருக்காவது காயம் ஏற்பட்டதா?",
   "Apna policy number boliye.": "உங்கள் policy number-ஐ சொல்லுங்கள்.",
@@ -198,6 +201,7 @@
   "koi nahi": "எதுவும் இல்லை"
  },
  "te-IN": {
+  "Aapka surveyor tay ho gaya hai.": "మీ సర్వేయర్ నియమించబడ్డారు.",
   "Namaste, main aapka claim likhunga.": "నమస్కారం, మీ claim ని నేను నమోదు చేసుకుంటాను.",
   "Sabse pehle: kya kisi ko chot lagi hai?": "మొదట: ఎవరికైనా గాయాలయ్యాయా?",
   "Apna policy number boliye.": "దయచేసి మీ policy number చెప్పండి.",
@@ -264,6 +268,7 @@
   "koi nahi": "ఏదీ లేదు"
  },
  "mr-IN": {
+  "Aapka surveyor tay ho gaya hai.": "तुमचे सर्वेअर नेमले गेले आहेत.",
   "Namaste, main aapka claim likhunga.": "नमस्कार, मी तुमचा दावा नोंदवणार आहे.",
   "Sabse pehle: kya kisi ko chot lagi hai?": "प्रथम: कोणाला दुखापत झाली आहे का?",
   "Apna policy number boliye.": "कृपया तुमचा पॉलिसी नंबर सांगा.",
@@ -330,6 +335,7 @@
   "koi nahi": "कोणतीही नाही"
  },
  "bn-IN": {
+  "Aapka surveyor tay ho gaya hai.": "আপনার সার্ভেয়ার ঠিক করা হয়েছে।",
   "Namaste, main aapka claim likhunga.": "নমস্কার, আমি আপনার ক্লেমটি রেকর্ড করছি।",
   "Sabse pehle: kya kisi ko chot lagi hai?": "প্রথমে: কেউ আহত হয়েছে কি?",
   "Apna policy number boliye.": "অনুগ্রহ করে আপনার পলিসি নম্বর বলুন।",
@@ -396,6 +402,7 @@
   "koi nahi": "কোনো গাড়ি নয়"
  },
  "gu-IN": {
+  "Aapka surveyor tay ho gaya hai.": "તમારા સર્વેયર નક્કી થઈ ગયા છે.",
   "Namaste, main aapka claim likhunga.": "નમસ્તે, હું તમારો claim નોંધીશ.",
   "Sabse pehle: kya kisi ko chot lagi hai?": "પ્રથમ: કોઈ ઘાયલ થયું છે?",
   "Apna policy number boliye.": "કૃપા કરીને તમારો policy number કહો.",
@@ -462,6 +469,7 @@
   "koi nahi": "કોઈ નહીં"
  },
  "ml-IN": {
+  "Aapka surveyor tay ho gaya hai.": "നിങ്ങളുടെ സർവേയറെ നിയമിച്ചിട്ടുണ്ട്.",
   "Namaste, main aapka claim likhunga.": "നമസ്കാരം, ഞാൻ നിങ്ങളുടെ ക്ലെയിം രേഖപ്പെടുത്താം.",
   "Sabse pehle: kya kisi ko chot lagi hai?": "ഒന്നാമതായി: ആർക്കെങ്കിലും പരിക്കേറ്റിട്ടുണ്ടോ?",
   "Apna policy number boliye.": "ദയവായി നിങ്ങളുടെ പോളിസി നമ്പർ പറയൂ.",
@@ -528,6 +536,7 @@
   "koi nahi": "ഒന്നുമില്ല"
  },
  "pa-IN": {
+  "Aapka surveyor tay ho gaya hai.": "ਤੁਹਾਡਾ ਸਰਵੇਅਰ ਤੈਅ ਹੋ ਗਿਆ ਹੈ।",
   "Namaste, main aapka claim likhunga.": "ਨਮਸਤੇ, ਮੈਂ ਤੁਹਾਡਾ claim ਲੈ ਲਵਾਂਗਾ।",
   "Sabse pehle: kya kisi ko chot lagi hai?": "ਪਹਿਲਾਂ: ਕੀ ਕੋਈ ਜ਼ਖਮੀ ਹੈ?",
   "Apna policy number boliye.": "ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੀ policy number ਦੱਸੋ।",
