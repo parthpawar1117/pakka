@@ -46,7 +46,16 @@ hold to talk → 16 kHz PCM → server → Prisma (realtime) twice: digits + wor
 
 **How:** every turn is heard twice, once as digits and once word for word. Prisma wrote "double teen ek shunya" (3310) as 2210 in digits, a legal but wrong plate; the words had it right. If the two differ and the policy does not settle it, Pakka reads the plate back at once. Every claim is also read back before filing.
 
-The price is more questions: both hearings agreed on 12, 9 and 5 of the 22 plates as noise rose. The caller voices are Timbre's, so real callers will be harder. We tuned on these 30 calls; 10 more are held out and **not run yet**.
+The price is more questions: both hearings agreed on 12, 9 and 5 of the 22 plates as noise rose. The caller voices are Timbre's, so real callers will be harder. We tuned on these 30 calls.
+
+**Calls we had never tuned on**, including the result that went badly:
+
+| Unseen set, run once | Wrong plate taken without a read-back | Plate right on the first try, both hearings combined |
+|---|---|---|
+| First: 8 plates, 3 noise levels, original parser | **0 of 24** | **6 of 24** |
+| Second: 16 plates, 2 noise levels, after the fix | **0 of 32** | **20 of 32** (original parser: 17) |
+
+The first run was safe but would have made callers repeat themselves. Every plate in it was spelled by a word ("Q jaise Queen"), and none of our development calls were. We froze the second set before fixing that, with all four speaking styles in equal parts, so the second set is easier and the fair comparison is 17 to 20, not 6 to 20. One more spelling of "jaise" was added after the second run. When a plate is not caught or the hearings differ, Pakka asks again. In the first set it also caught the injury in all 3 hearings of its one injured caller.
 
 ## Where the claim goes
 
