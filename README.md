@@ -1,10 +1,41 @@
+<div align="center">
+
+<img src="docs/logo.png" width="112" alt="Pakka logo: a number plate with a tick">
+
 # Pakka
+
+**The roadside voice agent that makes every number prove itself before it is filed**
+
+[![Live demo](https://img.shields.io/badge/Live_demo-open-0f5f43?style=for-the-badge)](https://pakka-6yki.onrender.com)
+[![Watch the video](https://img.shields.io/badge/Demo_video-3_min-c8141f?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/aA0iYPxSH-0)
+[![Devfolio](https://img.shields.io/badge/Devfolio-project-3770ff?style=for-the-badge)](https://devfolio.co/projects/pakka-2080)
+
+HackOdisha 6.0 · Gnani Problem Statement 2 · Ten languages · No app to install
+
+<a href="https://youtu.be/aA0iYPxSH-0"><img src="docs/video.png" width="720" alt="Watch the demo: One misheard letter. Someone else's car."></a>
+
+**[▶ Watch the demo](https://youtu.be/aA0iYPxSH-0)**
+
+</div>
 
 > You have just been hit. Trucks are going past, your hands are shaking, and the claim form wants an eleven-character policy number. You hold one button and say it out loud. One misheard letter, and the claim is on someone else's car.
 
-**Pakka is the roadside voice agent that makes every number prove itself before it is filed.** Hold to talk, in ten languages. HackOdisha 6.0, Gnani Problem Statement 2.
+| 0 of 56 | 20 of 32 | 10 | 0 |
+|:---:|:---:|:---:|:---:|
+| wrong plates accepted without a read-back, on unseen calls | plates right on the first try in the latest unseen run. Otherwise, it asks | languages, mixed with English | AI models allowed to write a policy or vehicle number |
 
-**[Try the caller page](https://pakka-6yki.onrender.com)** · **[Insurer's desk](https://pakka-6yki.onrender.com/company/)** (needs the access code in our submission). It sleeps when idle, so the first visit can take a minute. Use the demo policies listed on the caller page.
+Tested with synthetic voices and added traffic noise. [How we measured it](#results), and [what doesn't work yet](#what-doesnt-work-yet).
+
+## See it
+
+| | |
+|:---:|:---:|
+| ![Policy and vehicle number heard and matched](docs/numbers-checked.jpg) | ![The claim pauses and shows Call 112](docs/injury-first.jpg) |
+| **Every number is checked.** Heard twice, then matched to the policy | **Injury comes first.** The claim pauses and shows Call 112 |
+| ![Claims desk with the checks behind each number](docs/claims-desk.jpg) | ![Plate photo beside the number Pakka heard](docs/photos.jpg) |
+| **Staff see why.** The checks behind each number, on the insurer's desk | **Heard next to seen.** A person compares the plate with the photo |
+
+**Try it yourself:** open the [caller page](https://pakka-6yki.onrender.com) and read out one of the demo policies listed there. The claim appears on the [insurer's desk](https://pakka-6yki.onrender.com/company/), which needs the access code in our submission. The site sleeps when idle, so the first visit can take a minute.
 
 ## Who it's for
 
@@ -95,11 +126,21 @@ API Platform only, no Agent Builder. All calls are in [`pakka/gnani.py`](pakka/g
 
 ## Architecture
 
-```
-hold to talk → 16 kHz PCM → FastAPI WebSocket → Prisma realtime ×2: digits + words
-  → injury gate → ID parser → check digit → cross-match → Timbre read-back
-                → Evon: place, damage, other vehicle only
-  → filed → outbox → HTTP → insurer's desk (separate app and database)
+```mermaid
+flowchart LR
+  A[Hold to talk] --> B[Prisma: digits]
+  A --> C[Prisma: word for word]
+  B --> D{Anyone hurt?}
+  C --> D
+  D -- yes --> E[Pause, Call 112]
+  D -- no --> F[Read the numbers]
+  F --> G[Check digit]
+  G --> H[Match with policy]
+  H --> I[Timbre reads it back]
+  I --> J[Filed]
+  J --> K[Insurer's desk]
+  A -.-> L[Evon: place, damage, other vehicle]
+  L -.-> I
 ```
 
 | Part | File |
