@@ -6,7 +6,7 @@ Disclosed per the Devfolio Code of Conduct ("disclose such previous use and its 
 
 | File | Source | Written | Change made here |
 |---|---|---|---|
-| `pakka/prior/rto.py` | [Antxnrx/gujrathack](https://github.com/Antxnrx/gujrathack) `ml/rto.py` @ `5c44ab60ae` | Sep 2026, Gujarat Police Innovation Challenge, by Anton (Pakka team member) | Header comment only |
+| `pakka/prior/rto.py` | [Antxnrx/gujrathack](https://github.com/Antxnrx/gujrathack) `ml/rto.py` @ `5c44ab60ae` | Sep 2026, Gujarat Police Innovation Challenge, by Anton, who is not on the Pakka team | Header comment only |
 | `pakka/prior/plate_validator.py` | same repo, `ml/plate_validator.py` @ `5c44ab60ae` | same | Header comment and import path |
 
 These files check that a string is a legal Indian registration (state code, RTO number, series, number) and repair camera OCR misreads. About 530 lines. They were written for number-plate photos, not speech.

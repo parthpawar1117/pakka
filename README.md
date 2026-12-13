@@ -173,6 +173,6 @@ Without a key, the typed box still runs the full conversation. Filed claims at `
 
 ## Built during HackOdisha 6.0
 
-The git history starts on 12 December 2026. Two files (about 530 lines, the number-plate grammar) come from a team member's September 2026 project, used with permission and listed in [PRIOR_WORK.md](PRIOR_WORK.md). Everything else was built here, with AI assistance.
+The git history starts on 12 December 2026. Two files (about 530 lines, the number-plate grammar) come from a September 2026 project by another developer, Anton ([Antxnrx/gujrathack](https://github.com/Antxnrx/gujrathack)), who is not on our team. They are used with Anton's permission and listed in [PRIOR_WORK.md](PRIOR_WORK.md). Everything else was built here, with AI assistance.
 
 All policies, people and surveyors are made up, and plates are random, not looked up. The agent says nothing about approval, amount or fault.

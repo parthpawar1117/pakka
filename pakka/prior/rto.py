@@ -1,5 +1,5 @@
 # Prior work, disclosed: copied from github.com/Antxnrx/gujrathack ml/rto.py
-# (commit 5c44ab60ae, Sep 2026, by team member Anton) for HackOdisha 6.0.
+# (commit 5c44ab60ae, Sep 2026, by Anton, used with permission) for HackOdisha 6.0.
 # Only change: the import path. See PRIOR_WORK.md.
 """The registration grammar a plate is actually issued under.
 
