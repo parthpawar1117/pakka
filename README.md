@@ -35,7 +35,7 @@ Tested with synthetic voices and added traffic noise. [How we measured it](#resu
 | ![Claims desk with the checks behind each number](docs/claims-desk.jpg) | ![Plate photo beside the number Pakka heard](docs/photos.jpg) |
 | **Staff see why.** The checks behind each number, on the insurer's desk | **Heard next to seen.** A person compares the plate with the photo |
 
-**Try it yourself:** open the [caller page](https://pakka-6yki.onrender.com) and read out one of the demo policies listed there. The claim appears on the [insurer's desk](https://pakka-6yki.onrender.com/company/), which needs the access code in our submission. The site sleeps when idle, so the first visit can take a minute.
+**Try it yourself:** open the [caller page](https://pakka-6yki.onrender.com) and read out one of the demo policies listed there. The claim appears on the [insurer's desk](https://pakka-6yki.onrender.com/company/), where the demo code `pakka-demo` is already filled in. The site sleeps when idle, so the first visit can take a minute.
 
 ## Who it's for
 
@@ -53,7 +53,7 @@ We have no real users and no insurer. The callers in our tests are synthetic voi
 
 - 56 test calls played through the live Gnani API: 30 to develop on, 10 held out from the start, and 16 more frozen before we fixed the parser
 - Every transcript from those runs saved in `eval/`, including the run that went badly
-- 237 automated tests, and a live site you can try to break
+- 238 automated tests, and a live site you can try to break
 
 ## Results
 
@@ -169,7 +169,7 @@ copy .env.example .env      # add your Gnani key
 
 Without a key, the typed box still runs the full conversation. Filed claims at `/api/claims` need `SURVEYOR_TOKEN`; with none set, nobody can read them.
 
-**Host it:** on Render, choose New > Blueprint, pick this repo, and enter `GNANI_API_KEY` and `COMPANY_CODE`. A phone needs the HTTPS address to use its microphone.
+**Host it:** on Render, choose New > Blueprint, pick this repo, and enter `GNANI_API_KEY` and `COMPANY_CODE`. The public demo code also opens the desk until you set `COMPANY_DEMO_CODE` to empty. A phone needs the HTTPS address to use its microphone.
 
 ## Built during HackOdisha 6.0
 

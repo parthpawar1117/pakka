@@ -56,6 +56,14 @@ def _need(given: str, wanted: str) -> None:
         raise HTTPException(403, "not allowed")
 
 
+def _need_desk(given: str) -> None:
+    """The private code, or the public demo code. Set COMPANY_DEMO_CODE to empty to turn that off."""
+    demo = os.getenv("COMPANY_DEMO_CODE", "pakka-demo")
+    if demo and secrets.compare_digest(given.encode(), demo.encode()):
+        return
+    _need(given, access_code())
+
+
 class Fields(BaseModel):
     injury: bool | None = None
     policy: str | None = Field(None, max_length=20)
@@ -128,7 +136,7 @@ def receive(claim: ClaimIn, x_intake_key: str = Header("")):
 
 @app.get("/api/claims")
 def listing(x_access_code: str = Header("")):
-    _need(x_access_code, access_code())
+    _need_desk(x_access_code)
     return [{**{k: c[k] for k in ("ref", "received_at", "status", "fields", "checks", "sample")},
              "surveyor": SURVEYORS.get(c["surveyor"], {}).get("name"),
              "holder": _register().get(c["fields"]["policy"], {}).get("holder")} for c in STORE.all()]
@@ -136,7 +144,7 @@ def listing(x_access_code: str = Header("")):
 
 @app.get("/api/claims/{ref}")
 def detail(ref: str, x_access_code: str = Header("")):
-    _need(x_access_code, access_code())
+    _need_desk(x_access_code)
     claim = STORE.get(ref)
     if not claim:
         raise HTTPException(404, "no such claim")
@@ -146,7 +154,7 @@ def detail(ref: str, x_access_code: str = Header("")):
 
 @app.post("/api/claims/{ref}/status")
 def move(ref: str, step: Step, x_access_code: str = Header("")):
-    _need(x_access_code, access_code())
+    _need_desk(x_access_code)
     if step.status == "Surveyor assigned":
         raise HTTPException(409, "choose a surveyor")
     if not STORE.move(ref, step.status):
@@ -156,14 +164,14 @@ def move(ref: str, step: Step, x_access_code: str = Header("")):
 
 @app.get("/api/surveyors")
 def surveyors(x_access_code: str = Header("")):
-    _need(x_access_code, access_code())
+    _need_desk(x_access_code)
     busy = STORE.load()
     return [{**s, "open": busy.get(s["emp"], 0)} for s in SURVEYORS.values()]
 
 
 @app.post("/api/claims/{ref}/surveyor")
 def assign(ref: str, who: Assign, x_access_code: str = Header("")):
-    _need(x_access_code, access_code())
+    _need_desk(x_access_code)
     if who.emp not in SURVEYORS:
         raise HTTPException(422, "no such surveyor")
     if not STORE.move(ref, "Surveyor assigned", who.emp, f"{SURVEYORS[who.emp]['name']} ({who.emp})"):
@@ -191,7 +199,7 @@ async def add_photo(ref: str, kind: Kind, request: Request, x_intake_key: str = 
 
 @app.get("/api/claims/{ref}/photos/{kind}")
 def photo(ref: str, kind: Kind, x_access_code: str = Header("")):
-    _need(x_access_code, access_code())
+    _need_desk(x_access_code)
     if not (jpeg := STORE.photo(ref, kind)):
         raise HTTPException(404, "no such photo")
     return Response(jpeg, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
