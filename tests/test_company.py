@@ -107,3 +107,13 @@ def test_a_filed_call_is_sent_with_its_checks_and_conversation(monkeypatch):
 def test_the_company_page_is_marked_as_a_demo():
     page = c.get("/company/").text
     assert "Suraksha Motor" in page and "Demo" in page
+
+
+def test_judges_can_open_the_desk_with_the_demo_code_until_it_is_turned_off(monkeypatch):
+    demo = {"X-Access-Code": "pakka-demo"}
+    assert 'value="pakka-demo"' in c.get("/company/").text         # filled in, so it opens in one click
+    assert c.get("/company/api/claims", headers=demo).status_code == 200
+    assert c.get("/company/api/claims", headers=CODE).status_code == 200
+    monkeypatch.setenv("COMPANY_DEMO_CODE", "")
+    assert c.get("/company/api/claims", headers=demo).status_code == 403
+    assert c.get("/company/api/claims", headers={"X-Access-Code": ""}).status_code == 403
