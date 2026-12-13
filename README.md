@@ -126,22 +126,7 @@ API Platform only, no Agent Builder. All calls are in [`pakka/gnani.py`](pakka/g
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  A[Hold to talk] --> B[Prisma: digits]
-  A --> C[Prisma: word for word]
-  B --> D{Anyone hurt?}
-  C --> D
-  D -- yes --> E[Pause, Call 112]
-  D -- no --> F[Read the numbers]
-  F --> G[Check digit]
-  G --> H[Match with policy]
-  H --> I[Timbre reads it back]
-  I --> J[Filed]
-  J --> K[Insurer's desk]
-  A -.-> L[Evon: place, damage, other vehicle]
-  L -.-> I
-```
+![How a claim moves: two Prisma hearings, the injury check, the number checks, the Timbre read-back, then the insurer's desk](docs/architecture.png)
 
 | Part | File |
 |---|---|
