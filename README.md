@@ -1,111 +1,152 @@
 # Pakka
 
-**The roadside claim agent that makes every number prove itself before it is filed.**
+> You have just been hit. Trucks are going past, your hands are shaking, and the claim form wants an eleven-character policy number. You hold one button and say it out loud. One misheard letter, and the claim is on someone else's car.
 
-After an accident you hold one button and talk. Pakka fills in the motor claim, and a policy or vehicle number is filed only after it passes three independent checks. HackOdisha 6.0, Gnani PS2.
+**Pakka is the roadside voice agent that makes every number prove itself before it is filed.** Hold to talk, in ten languages. HackOdisha 6.0, Gnani Problem Statement 2.
 
-**Try it:** https://pakka-6yki.onrender.com (caller) and https://pakka-6yki.onrender.com/company/ (insurer's desk, needs the access code). It sleeps when idle, so the first visit can take a minute.
+**[Try the caller page](https://pakka-6yki.onrender.com)** · **[Insurer's desk](https://pakka-6yki.onrender.com/company/)** (needs the access code in our submission). It sleeps when idle, so the first visit can take a minute. Use the demo policies listed on the caller page.
 
-## Innovation: speech recognition can be wrong, the claim cannot
+## Who it's for
 
-Most voice forms go speech → LLM → form, so one misheard letter becomes a wrong claim. In Pakka the language model is never allowed to write an ID:
+**The driver at the roadside,** who may mix Hindi or another Indian language with English and has no desk, no quiet and no patience for a form. India recorded [4,80,583 road accidents and 4,62,825 injuries in 2023](https://www.theweek.in/wire-updates/business/2025/08/28/del82-biz-road-accidents-report.html) (road ministry report, via PTI).
 
-| Check | What it catches |
-|---|---|
-| **1. Grammar and check digit** | A plate that is not a legal registration; any single wrong digit in a policy number |
-| **2. Cross-match** | A legal plate that is not the vehicle on that policy (MX heard for MK) |
-| **3. Read-back** | The caller hears "K jaise Kolkata" and says "nahi, MX nahi, MK". Only those letters change |
+**The claims desk,** which today has to find out for itself whether the number it was given is right.
 
-**Injury comes first.** It is the first question, and rules check every turn with Evon as a second opinion. Either one pauses the claim and says to call 112. "Chot lagi hai, wo uth nahi pa raha" is an injury even though it contains "nahi".
+## Why now
 
-**What if the number is not in the register?** It is re-asked once, then kept and marked *unverified* for the surveyor. Pakka never blocks a caller and never hides doubt.
+Gnani's Prisma v3.0 speech model was [announced on 29 October 2026](https://analyticsindiamag.com/ai-news/gnani-ai-launches-prisma-v30-speech-recognition-model-for-10-languages) with ten languages. Its realtime API can return the same speech as digits or word for word. **We run both at once and treat a disagreement as a warning.** That is the idea Pakka is built on.
 
-## Technical execution
+## Evidence, stated plainly
 
-```
-hold to talk → 16 kHz PCM → server → Prisma (realtime) twice: digits + words
-  → injury gate → ID parser → check digit → cross-match → Timbre v3.0 read-back
-                → Evon v3.5: place, damage, other vehicle only
-```
+We have no real users and no insurer. The callers in our tests are synthetic voices with synthetic traffic noise, so real callers will be harder. What we do have:
 
-| Part | File |
-|---|---|
-| Prisma, Evon and Timbre calls (API Platform, no Agent Builder) | `pakka/gnani.py` |
-| Spoken IDs: letter names, Hindi and English digits, "double five", city spelling | `pakka/spoken.py` |
-| Check digit and cross-match | `pakka/policy.py` |
-| Injury gate and no-promise filter | `pakka/safety.py` |
-| Conversation and corrections | `pakka/claim.py` |
+- 56 test calls played through the live Gnani API: 30 to develop on, 10 held out from the start, and 16 more frozen before we fixed the parser
+- Every transcript from those runs saved in `eval/`, including the run that went badly
+- 237 automated tests, and a live site you can try to break
 
-**Results, live Gnani API, 30 development calls with synthetic traffic noise** (`eval/run_audio.py`, re-score free with `eval/show.py`):
+## Results
 
-| Noise (SNR) | Plates wrong, digit transcript alone | Plates wrong and not questioned at once, Pakka | Policy numbers right | Injuries missed |
-|---|---|---|---|---|
-| 10 dB | 5 of 22 | **0 of 22** | 11/11 | 0 |
-| 5 dB | 4 of 22 | **0 of 22** | 10/11, 1 not heard | 0 |
-| 0 dB, noise as loud as the voice | 6 of 22 | **1 of 22** | 10/11, 1 not heard | 0 |
+### Calls we had never tuned on
 
-**How:** every turn is heard twice, once as digits and once word for word. Prisma wrote "double teen ek shunya" (3310) as 2210 in digits, a legal but wrong plate; the words had it right. If the two differ and the policy does not settle it, Pakka reads the plate back at once. Every claim is also read back before filing.
-
-The price is more questions: both hearings agreed on 12, 9 and 5 of the 22 plates as noise rose. The caller voices are Timbre's, so real callers will be harder. We tuned on these 30 calls.
-
-**Calls we had never tuned on**, including the result that went badly:
-
-| Unseen set, run once | Wrong plate taken without a read-back | Plate right on the first try, both hearings combined |
+| Unseen set, run once | Wrong plate accepted without a read-back | Plate right on the first try |
 |---|---|---|
 | First: 8 plates, 3 noise levels, original parser | **0 of 24** | **6 of 24** |
 | Second: 16 plates, 2 noise levels, after the fix | **0 of 32** | **20 of 32** (original parser: 17) |
 
-The first run was safe but would have made callers repeat themselves. Every plate in it was spelled by a word ("Q jaise Queen"), and none of our development calls were. We froze the second set before fixing that, with all four speaking styles in equal parts, so the second set is easier and the fair comparison is 17 to 20, not 6 to 20. One more spelling of "jaise" was added after the second run. When a plate is not caught or the hearings differ, Pakka asks again. In the first set it also caught the injury in all 3 hearings of its one injured caller.
+**Together: 0 wrong plates accepted without a read-back in 56 hearings** (95% interval 0% to 6%). The second set was right first time in 63% (45% to 77%). These are 24 different plates heard at several noise levels, so the hearings are not fully independent and the true ranges are wider.
 
-## Where the claim goes
+**The first run was safe but annoying.** It would have made most callers repeat themselves. Every plate in it was spelled by a word ("Q jaise Queen"), and none of our development calls were. We [published that result](https://github.com/parthpawar1117/pakka/commit/e60c0f9), [froze a second set](https://github.com/parthpawar1117/pakka/commit/bebc494), [fixed the parser](https://github.com/parthpawar1117/pakka/commit/93aa9f1), then [ran once](https://github.com/parthpawar1117/pakka/commit/1b956d5). The second set mixes four speaking styles and is easier, so the fair comparison is 17 to 20, not 6 to 20.
 
-A filed claim is sent over HTTP to the insurer's own system, and the caller gets a reference number. We built a made-up insurer, **Suraksha Motor (Demo)**, to show it: open `/company/` beside the phone and the claim appears by itself, about a second after filing in our local test.
+### Development calls, as noise rises
 
-Staff see what happened, an injury flag, **why each number can be trusted** (check digit, policy match, whether both hearings agreed), and the conversation. They assign one of five made-up surveyors, then close the claim.
+| Noise (SNR) | Plates wrong, digit transcript alone | Plates wrong and not questioned at once, Pakka | Policy numbers right | Injuries missed |
+|---|---|---|---|---|
+| 10 dB | 5 of 22 | **0 of 22** | 11 of 11 | 0 |
+| 5 dB | 4 of 22 | **0 of 22** | 10 of 11, 1 not heard | 0 |
+| 0 dB, noise as loud as the voice | 6 of 22 | **1 of 22** | 10 of 11, 1 not heard | 0 |
 
-**The caller's language decides who is suggested.** Someone who reported in Marathi gets the least busy surveyor who speaks Marathi. Staff make the choice, and the caller's phone then shows the name, employee number and phone, and says so aloud.
+We tuned on these. The one miss at 0 dB would still be read back before filing. The price of safety is more questions: both hearings agreed on only 12, 9 and 5 of the 22 plates.
 
-**Heard next to seen.** After filing, the caller can add photos of the number plate, the damage and the vehicle. Staff see the plate photo beside the number Pakka heard, and a person compares them: no AI reads the photos. For the demo, use the built-in sample pictures. They are drawn from the number in the claim, so they always match it and prove nothing about accuracy.
+### Two times it was wrong, and what caught it
 
- There is no approve button: that is a person's decision, outside this tool.
+- **A legal but wrong plate.** The caller said "double teen ek shunya" (3310). The digit transcript said 2210, a valid registration that no format check can catch. The word-for-word hearing had it right.
+- **A wrong policy number.** In held-out call `c28` at 0 dB, `PK763679487` was heard as `PK773679497`. The check digit failed and Pakka asked for it again.
 
-| | |
+**Check it free, without a key:** `python eval/show.py results_holdout.json` (or `results_fresh.json`). It re-scores the saved transcripts with today's parser, so first-try counts come out higher than the table, which shows what happened on the day.
+
+## What it does
+
+**For the caller.** The first question is whether anyone is hurt. If yes, the claim pauses and the page offers Call 112. Then Pakka asks for the policy, vehicle, time, place, damage and other vehicle, and reads it all back. Say "nahi, MX nahi, MK" and only those letters change.
+
+**A number has to pass:**
+
+| Check | What it catches |
 |---|---|
-| **Nothing is lost** | Each claim waits in an outbox (`pakka/deliver.py`) until the insurer confirms it. A resend cannot create a second case |
-| **Replaceable** | `company/` is a separate app with its own SQLite database. A real insurer changes `COMPANY_URL` and implements one endpoint |
-| **Closed** | Intake needs a key, the desk needs an access code |
+| **Two hearings** | The digit and word-for-word transcripts disagree, and the policy cannot settle it |
+| **Grammar and check digit** | A plate that is not a legal registration; any single wrong digit in a policy number |
+| **Cross-match** | A legal plate that is not the vehicle on that policy |
+| **Read-back** | Whatever is left, caught by the caller |
 
-## Feasibility
+**No AI model is allowed to write a policy or vehicle number.** One that still cannot be verified is kept and marked *unverified* for staff. Pakka never blocks a caller and never hides doubt.
 
-- **Insurers already hold the data.** A motor policy names the vehicle it covers, so the cross-match needs one lookup, not a new database.
-- **Cheap to run.** At Gnani's list prices (₹20 per audio hour, ₹18 per 10,000 characters), we estimate about ₹3 for a two-minute call. Repeated prompts are cached, and Evon is called only when a turn has free text.
-- **Any phone.** One web page, no app and no framework. If the signal drops, the claim so far stays on the phone and resumes on reconnect. Speech itself needs a connection.
+**For the insurer.** The claim opens by itself on the claims desk, with an injury flag, the conversation, and **why each number can be trusted**. The desk suggests the least busy surveyor who speaks the caller's language. Staff choose, and the caller's phone shows the surveyor and says one has been assigned. The caller can add a plate photo, which a person compares with the number Pakka heard.
+
+There is no approve button. That is a person's decision, outside this tool.
+
+## How it differs
+
+Voice claim intake already exists. [Sarvam's claims agent](https://www.sarvam.ai/voice-agents/claims-intake-fnol) "looks up the policy from the policy number, vehicle registration or registered mobile number" and reads a summary back (its page, updated 30 October 2026). It is a commercial product; ours is a hackathon build.
+
+**What we add is doubt.** Pakka compares two hearings of the same speech, asks at once when they differ, and passes the evidence for each number on to the person handling the claim. We did not find either described on that page. We have not tested the two side by side.
+
+## How it uses Gnani
+
+API Platform only, no Agent Builder. All calls are in [`pakka/gnani.py`](pakka/gnani.py).
+
+| Product | Use |
+|---|---|
+| **Prisma v3.0, realtime, twice per turn** | `TwoHearings` streams the same audio to a `transcribe` and a `verbatim` session. Both stay open between turns, and a dropped one replays the turn. Car parts and spelling words go in as key terms |
+| **Evon v3.5** | `evon_extract` reads place, damage and other vehicle from free speech into a strict JSON schema. It is a second opinion on injury and can only raise the alarm. It is told never to output policy or vehicle numbers, and has no field for them |
+| **Timbre v3.0** | `speak` voices questions and read-backs in ten languages. Each sentence is bought once, then cached |
+
+**For the Gnani team, from building on it:**
+- Return both formats from one realtime session. We pay for and keep open two connections to get them.
+- Accept more than one language in a realtime session. Roadside speech mixes them, and the live socket refused our list.
+
+## Architecture
+
+```
+hold to talk → 16 kHz PCM → FastAPI WebSocket → Prisma realtime ×2: digits + words
+  → injury gate → ID parser → check digit → cross-match → Timbre read-back
+                → Evon: place, damage, other vehicle only
+  → filed → outbox → HTTP → insurer's desk (separate app and database)
+```
+
+| Part | File |
+|---|---|
+| Spoken IDs: letter names, Hindi and English digits, "double five", city spelling | [`pakka/spoken.py`](pakka/spoken.py) |
+| Check digit and cross-match | [`pakka/policy.py`](pakka/policy.py) |
+| Injury gate and no-promise filter | [`pakka/safety.py`](pakka/safety.py) |
+| Conversation and corrections | [`pakka/claim.py`](pakka/claim.py) |
+| Delivery: a claim waits until the insurer confirms it, and a resend cannot create a second case | [`pakka/deliver.py`](pakka/deliver.py) |
+| Demo insurer, **Suraksha Motor (Demo)** | [`company/`](company/) |
+
+Python, FastAPI, WebSockets, SQLite and one plain HTML page per side. No front-end framework.
+
+## Could an insurer use it?
+
+- **They already hold the data.** A motor policy names the vehicle it covers, so the cross-match is one lookup.
+- **The insurer is replaceable.** A real one changes `COMPANY_URL` and accepts the same claim at its own address.
+- **It is cheap to run.** At Gnani's list prices (₹20 per audio hour, ₹18 per 10,000 characters), we estimate about ₹3 for a two-minute call.
+- **No app to install.** It is one web page. If the signal drops, the claim so far stays on the phone and resumes on reconnect. Speech itself needs a connection.
+
+## What doesn't work yet
+
+- **Not tested on real callers.** Synthetic voices and synthetic noise only.
+- **It asks too often.** In our last unseen run, 12 of 32 plates were not right on the first try.
+- **Wording is not checked by native speakers.** The fixed lines were drafted with AI and corrected by hand. Injury words outside Hindi and English are unchecked too.
+- **Our check digit is our own.** We designed the synthetic policy format. A real insurer's may have none; the other three checks still apply.
+- **No AI reads the photos.** The sample pictures are drawn from the number in the claim, so they always match and prove nothing about accuracy.
+- **Tamil plate letters** are not taken from the word-for-word hearing, because P and B share a letter in that script.
+- **No Odia.** Prisma v3.0's ten languages do not include it.
+- **The free host forgets.** A restart clears filed claims. A paid disk or hosted database fixes that.
 
 ## Run it
 
 ```
-python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt
 copy .env.example .env      # add your Gnani key
 .venv/Scripts/python -m uvicorn server.app:app --port 8000
 .venv/Scripts/python -m pytest
 ```
 
-Without a key the typed box still runs the full conversation.
+Without a key, the typed box still runs the full conversation. Filed claims at `/api/claims` need `SURVEYOR_TOKEN`; with none set, nobody can read them.
 
-## Host it
+**Host it:** on Render, choose New > Blueprint, pick this repo, and enter `GNANI_API_KEY` and `COMPANY_CODE`. A phone needs the HTTPS address to use its microphone.
 
-`render.yaml` sets it up on Render: New > Blueprint, pick this repo, and enter `GNANI_API_KEY` and `COMPANY_CODE` when asked. Render's HTTPS address is what lets a phone use its microphone.
+## Built during HackOdisha 6.0
 
-The free plan sleeps when idle, so the first visit is slow. Its disk is not kept: a restart clears filed claims and the day's credit count, and only the marked sample claims come back. A paid disk or a hosted database fixes that.
+The git history starts on 12 December 2026. Two files (about 530 lines, the number-plate grammar) come from a team member's September 2026 project, used with permission and listed in [PRIOR_WORK.md](PRIOR_WORK.md). Everything else was built here, with AI assistance.
 
-## Limits
-
-- Pakka replies in ten languages. Its fixed lines were drafted with Evon and corrected by hand, **not yet checked by native speakers**. In a live voice check with synthetic voices, it read the injury answer right in 18 of 18 tries across nine languages, and the plate in 8 of 9. Plate letters are not read from the word-for-word hearing in Tamil script, where P and B share a letter.
-- Filed claims (`/api/claims`) need `SURVEYOR_TOKEN`, sent as `X-Surveyor-Token`. With no token set, nobody can read them.
-- Injury words outside Hindi and English have not been checked by native speakers.
-- Our check digit works because we designed the synthetic policy format. A real insurer's format may have none; the cross-match and read-back still apply.
-- Odia is not supported by Prisma or Timbre.
-
-## Rules we follow
-
-Synthetic policies, vehicles and people only: plates are random, not looked up. The agent says nothing about approval, amount or fault. Reused code (the plate grammar from a team member's earlier project) is listed in [PRIOR_WORK.md](PRIOR_WORK.md). Built with AI assistance.
+All policies, people and surveyors are made up, and plates are random, not looked up. The agent says nothing about approval, amount or fault.
